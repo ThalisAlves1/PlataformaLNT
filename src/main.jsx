@@ -15,6 +15,7 @@ import './typography.css'
 import './admin-notifications.css'
 import './admin-v2.css'
 import './notification-bell.css'
+import './lnt-feedback.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode><App /></StrictMode>,

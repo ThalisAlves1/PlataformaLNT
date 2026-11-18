@@ -37,7 +37,7 @@ export async function submitPlansForReview() {
 }
 
 export async function listPlansForReview() {
-  const { data, error } = await supabase.from('plans').select('*, profiles!plans_user_id_fkey(full_name), trainings(*)').order('created_at', { ascending: false })
+  const { data, error } = await supabase.from('plans').select('*, profiles!plans_user_id_fkey(full_name), trainings(*), review_messages(*, profiles!review_messages_author_id_fkey(full_name, role))').order('created_at', { ascending: false })
   if (error) throw error
   return data
 }
@@ -45,5 +45,26 @@ export async function listPlansForReview() {
 export async function approvePlan(planId) {
   const { data: { user } } = await supabase.auth.getUser()
   const { error } = await supabase.from('plans').update({ status: 'Aprovado', reviewed_by: user.id, reviewed_at: new Date().toISOString() }).eq('id', planId).eq('status', 'Aguardando revisão')
+  if (error) throw error
+}
+
+export async function returnPlanForRevision(planId, message) {
+  const reason = message.trim()
+  if (reason.length < 10) throw new Error('Informe uma justificativa com pelo menos 10 caracteres.')
+  const { error } = await supabase.rpc('return_plan_for_revision', { target_plan_id: planId, return_message: reason })
+  if (error) throw error
+}
+
+export async function listOwnPlansWithMessages() {
+  const { data, error } = await supabase.from('plans').select('*, trainings(*), review_messages(*, profiles!review_messages_author_id_fkey(full_name, role))').order('created_at', { ascending: false })
+  if (error) throw error
+  return data
+}
+
+export async function sendReviewMessage(planId, message) {
+  const body = message.trim()
+  if (!body) throw new Error('Digite uma mensagem.')
+  const { data: { user } } = await supabase.auth.getUser()
+  const { error } = await supabase.from('review_messages').insert({ plan_id: planId, author_id: user.id, message: body })
   if (error) throw error
 }
