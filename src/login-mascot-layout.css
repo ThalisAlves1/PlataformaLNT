@@ -1,0 +1,74 @@
+/* Login inspirado no cartão de referência: personagem à esquerda e formulário à direita. */
+@media (min-width: 721px) {
+  .authContainer {
+    width: min(960px, 100%);
+    min-height: 620px;
+    overflow: hidden;
+  }
+
+  .authSignIn,
+  .authSignUp {
+    left: 50%;
+    width: 50%;
+  }
+
+  .authContainer.right-panel-active .authSignIn {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+
+  .authContainer.right-panel-active .authSignUp {
+    transform: translateX(-100%);
+  }
+
+  .authOverlayContainer {
+    left: 0;
+    width: 50%;
+    background: linear-gradient(155deg, #e4f8f9 0%, #b9e9ed 100%);
+  }
+
+  .authContainer.right-panel-active .authOverlayContainer {
+    transform: translateX(100%);
+  }
+
+  .authOverlay {
+    background: linear-gradient(150deg, #009dab 0%, #007782 100%);
+  }
+
+  .authOverlayPanel {
+    justify-content: flex-end;
+    padding: 28px 30px 34px;
+    overflow: hidden;
+  }
+
+  .authMascot {
+    height: 365px;
+    max-width: 96%;
+    margin: 0 0 -4px;
+    filter: drop-shadow(0 18px 18px rgba(0, 60, 68, .26));
+  }
+
+  .authOverlayPanel h1 {
+    margin: 2px 0 0;
+    font-size: 28px;
+  }
+
+  .authOverlayPanel p {
+    max-width: 330px;
+    margin: 8px 0 15px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .authGhost {
+    padding: 11px 28px;
+  }
+}
+
+@media (max-width: 720px) {
+  .authMascotMobile {
+    height: 104px;
+    top: 5px;
+    right: 16px;
+  }
+}

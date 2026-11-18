@@ -7,6 +7,9 @@ import './auth-panels.css'
 import './admin-review.css'
 import './nav-buttons.css'
 import './responsive.css'
+import './brand.css'
+import './login-mascot-layout.css'
+import './user-mascot.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode><App /></StrictMode>,

@@ -1,0 +1,39 @@
+.brandLogo {
+  display: block;
+  width: 96px;
+  height: 54px;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+
+/* Compatibilidade com o cabeçalho administrativo ainda renderizado com a marca antiga. */
+.brandMark {
+  width: 96px;
+  height: 54px;
+  border-radius: 0;
+  background: transparent url('/logo-husf-diretoria-ensino.png') center / contain no-repeat;
+  box-shadow: none;
+  font-size: 0;
+}
+
+.brand:has(.brandMark) > span {
+  font-size: 0;
+}
+
+.brand:has(.brandMark) > span::before {
+  content: 'Levantamento Anual de Treinamentos HUSF';
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.brand:has(.brandMark) > span small {
+  font-size: 11px;
+}
+
+@media (max-width: 700px) {
+  .brandLogo,
+  .brandMark {
+    width: 78px;
+    height: 44px;
+  }
+}
