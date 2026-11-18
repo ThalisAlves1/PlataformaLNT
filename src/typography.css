@@ -1,0 +1,18 @@
+@import url('https://fonts.googleapis.com/css2?family=Mulish:ital,wght@0,200..1000;1,200..1000&display=swap');
+
+:root,
+body,
+button,
+input,
+select,
+textarea,
+.authPage,
+.authBrand,
+.authBrand small {
+  font-family: 'Mulish', sans-serif;
+}
+
+.brand,
+.authBrand {
+  font-weight: 800;
+}
