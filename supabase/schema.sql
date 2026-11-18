@@ -13,6 +13,7 @@ create table public.plans (
   manager text not null,
   manager_role text not null,
   area text not null,
+  section text not null,
   headcount integer not null check (headcount > 0),
   status text not null default 'Em elaboração' check (status in ('Em elaboração', 'Aguardando revisão', 'Aprovado')),
   protocol text unique,

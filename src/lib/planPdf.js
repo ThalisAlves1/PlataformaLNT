@@ -33,6 +33,7 @@ export function downloadPlanPdf(plan) {
     ['Protocolo', plan.protocol || 'Não informado'],
     ['Status', plan.status || 'Aprovado'],
     ['Área ou unidade', plan.area],
+    ['Seção', plan.section || 'Não informada'],
     ['Gestor responsável', plan.manager],
     ['Cargo ou função', plan.manager_role],
     ['Colaboradores', String(plan.headcount ?? 'Não informado')],

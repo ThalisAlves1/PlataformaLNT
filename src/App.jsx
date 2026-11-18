@@ -10,7 +10,28 @@ const steps = ['Sua área', 'Treinamentos do ano', 'Revisar e enviar']
 const newTraining = () => ({
   id: crypto.randomUUID(), topic: '', need: '', audience: '', quarter: quarters[0], priority: priorities[1], frequency: frequencies[4], modality: modalities[0],
 })
-const initialDraft = { manager: '', role: '', area: '', headcount: '', trainings: [newTraining()], confirmed: false }
+const initialDraft = { manager: '', role: '', area: '', section: '', headcount: '', trainings: [newTraining()], confirmed: false }
+const sectors = [
+  'Administrativo', 'Almoxarifado', 'CAF', 'Comercial', 'Compras', 'Controladoria',
+  'Diretoria de Ensino e Pesquisa', 'Diretoria Técnica', 'Enfermagem', 'Engenharia',
+  'Farmácia', 'Faturamento', 'Fisioterapia', 'Hotelaria', 'Odontologia', 'Radiologia',
+  'Recursos Humanos', 'SADT-Laboratório', 'Serviço de Nutrição e Dietética',
+  'Serviço Social', 'SESMT', 'Tecnologia da Informação', 'Transporte',
+]
+const sections = [
+  'ALA DE INTERNAÇÃO I', 'ALA DE INTERNAÇÃO II', 'ALA DE INTERNAÇÃO III', 'ALA DE INTERNAÇÃO IV',
+  'ALMOXARIFADO', 'ALOJAMENTO CONJUNTO', 'AMBULATORIO HUSF', 'CAF', 'CCIRAS', 'CENTRAL DE GUIAS',
+  'CENTRO CIRURGICO', 'CME', 'COMERCIAL', 'COMPRAS', 'COMUNICAÇÃO ORGANIZACIONAL', 'CONTABILIDADE',
+  'CONTROLADORIA', 'COWORKING', 'DIRETORIA ADMINISTRATIVA', 'DIRETORIA DE ENFERMAGEM',
+  'DIRETORIA DE ENSINO E PESQUISA', 'DIRETORIA TECNICA', 'ENGENHARIA CLINICA', 'ENGENHARIA HOSPITALAR',
+  'FARMACIA HOSPITALAR', 'FATURAMENTO', 'FINANCEIRO', 'FISIOTERAPIA', 'HEMODINAMICA', 'HOSPITAL DIA',
+  'IMAGINOLOGIA', 'LACTARIO', 'LIMPEZA E HIGIENIZAÇÃO', 'NIR', 'NSP - QUALIDADE', 'ODONTOLOGIA',
+  'OPME', 'OUVIDORIA', 'PATRIMONIO', 'PEDIATRIA', 'PORTA REGULADA', 'PRONTO ATENDIMENTO', 'QUARTO PPP',
+  'RADIOLOGIA', 'RECEPÇÃO', 'RECRUTAMENTO E SELEÇÃO', 'RH', 'ROUPARIA', 'SADT - ENFERMAGEM',
+  'SADT - LABORATORIO', 'SAME', 'SEGURANÇA DO TRABALHO', 'SERVIÇO SOCIAL', 'TI', 'TRANSPORTE',
+  'UNIDADE DE ALIMENTAÇÃO E NUTRIÇÃO', 'UNIDADE DE NUTRIÇÃO CLÍNICA', 'UTI ADULTO',
+  'UTI ADULTO - ALA 09', 'UTI NEONATOLOGICA', 'UTI PEDIATRICA', 'UTI PEDIATRICA - UTI NEONATOLOGICA',
+]
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback } }
 
 function Header({ view, setView, onLogout }) {
@@ -36,16 +57,17 @@ function Home({ start }) {
   </section>
 }
 
-function Field({ label, value, onChange, type='text', hint }) {
+function Field({ label, value, onChange, type='text', hint, options, placeholder='Selecione uma opção' }) {
   const id = `f-${label.replace(/\W/g,'-')}`
-  return <label htmlFor={id} className="fieldLabel"><span>{label} <i aria-hidden="true">*</i></span>{hint && <small>{hint}</small>}<input id={id} type={type} value={value} onChange={e => onChange(e.target.value)} required /></label>
+  return <label htmlFor={id} className="fieldLabel"><span>{label} <i aria-hidden="true">*</i></span>{hint && <small>{hint}</small>}{options?<select id={id} value={value} onChange={e=>onChange(e.target.value)} required><option value="" disabled>{placeholder}</option>{options.map(option=><option key={option} value={option}>{option}</option>)}</select>:<input id={id} type={type} value={value} onChange={e => onChange(e.target.value)} required />}</label>
 }
 
 function ManagerStep({ draft, update }) {
   return <div className="managerGrid">
     <Field label="Nome completo do gestor" hint="Responsável pelo envio" value={draft.manager} onChange={v => update('manager',v)} />
     <Field label="Cargo ou função" hint="Função do gestor" value={draft.role} onChange={v => update('role',v)} />
-    <Field label="Setor / unidade" hint="Área responsável pelo planejamento" value={draft.area} onChange={v => update('area',v)} />
+    <Field label="Setor / unidade" hint="Área responsável pelo planejamento" value={draft.area} onChange={v => update('area',v)} options={sectors} placeholder="Selecione um setor" />
+    <Field label="Seção" hint="Subdivisão dentro do setor" value={draft.section||''} onChange={v => update('section',v)} options={sections} placeholder="Selecione uma seção" />
     <Field label="Quantidade de colaboradores" hint="Número aproximado" type="number" value={draft.headcount} onChange={v => update('headcount',v)} />
   </div>
 }
@@ -84,7 +106,7 @@ function Wizard({ draft, setDraft, onComplete }) {
   useEffect(() => { titleRef.current?.focus() }, [step])
   const update = (key,value) => setDraft(d => ({...d,[key]:value}))
   const valid = () => {
-    if(step===0 && (!draft.manager.trim() || !draft.role.trim() || !draft.area.trim() || Number(draft.headcount)<=0)) return 'Preencha todos os dados da área.'
+    if(step===0 && (!draft.manager.trim() || !draft.role.trim() || !draft.area.trim() || !(draft.section||'').trim() || Number(draft.headcount)<=0)) return 'Preencha todos os dados da área.'
     if(step===1 && draft.trainings.some(t => !t.topic.trim() || !t.need.trim() || !t.audience.trim())) return 'Complete tema, necessidade e público de todos os treinamentos.'
     if(step===2 && !draft.confirmed) return 'Confirme o planejamento antes de enviar.'
     return ''
