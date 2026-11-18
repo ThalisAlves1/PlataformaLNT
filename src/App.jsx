@@ -1,0 +1,156 @@
+import { useEffect, useRef, useState } from 'react'
+import { approvePlan, createPlan, getCurrentProfile, isSupabaseConfigured, listPlansForReview, listTrainings, submitPlansForReview, supabase } from './lib/supabase'
+
+const quarters = ['1º trimestre', '2º trimestre', '3º trimestre', '4º trimestre']
+const priorities = ['Alta', 'Média', 'Programada']
+const frequencies = ['Uma vez', 'Mensal', 'Trimestral', 'Semestral', 'Anual', 'Na admissão']
+const modalities = ['Presencial', 'EAD (Academia HUSF)', 'Híbrido (EAD e presencial)', 'In loco (no setor)']
+const steps = ['Sua área', 'Treinamentos do ano', 'Revisar e enviar']
+
+const newTraining = () => ({
+  id: crypto.randomUUID(), topic: '', need: '', audience: '', quarter: quarters[0], priority: priorities[1], frequency: frequencies[4], modality: modalities[0],
+})
+const initialDraft = { manager: '', role: '', area: '', headcount: '', trainings: [newTraining()], confirmed: false }
+const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback } }
+
+function Header({ view, setView, onLogout }) {
+  return <header className="topbar">
+    <div className="brand"><span className="brandMark" aria-hidden="true">+</span><span>Trilha LNT<small>Educação Continuada · Ciclo 2027</small></span></div>
+    <nav aria-label="Navegação principal">
+      {[['home','Início'],['form','Responder'],['plan','Plano anual']].map(([id,label]) =>
+        <button key={id} data-label={label} className={`animatedNavButton ${view === id ? 'active' : ''}`} aria-current={view === id ? 'page' : undefined} onClick={() => setView(id)}><span>{label}</span></button>
+      )}
+      <button data-label="Sair" className="animatedNavButton navLogout" onClick={onLogout}><span>Sair</span></button>
+    </nav>
+  </header>
+}
+
+function Home({ start }) {
+  return <section className="hero">
+    <div className="heroCopy"><p className="kicker">+ Planejamento dos gestores · 2027</p><h1>Planeje o desenvolvimento da <em>sua equipe</em>.</h1><p className="lead">Informe todos os treinamentos da área em uma única grade e envie o planejamento anual de uma vez.</p>
+      <div className="quarters" aria-label="Quatro trimestres do planejamento">{quarters.map(q => <span key={q}>{q}</span>)}</div>
+      <div className="chips"><span>✓ Preenchimento único</span><span>✓ Vários treinamentos</span><span>✓ Salvamento automático</span></div>
+      <button className="primary" onClick={start}>Planejar treinamentos →</button>
+    </div>
+    <aside className="heroAside"><blockquote>“Quem conhece a rotina da equipe sabe onde o desenvolvimento faz diferença.”</blockquote><div className="metrics"><span><b>3</b> etapas</span><span><b>4</b> trimestres</span><span><b>+</b> temas</span><span><b>1</b> envio anual</span></div></aside>
+  </section>
+}
+
+function Field({ label, value, onChange, type='text', hint }) {
+  const id = `f-${label.replace(/\W/g,'-')}`
+  return <label htmlFor={id} className="fieldLabel"><span>{label} <i aria-hidden="true">*</i></span>{hint && <small>{hint}</small>}<input id={id} type={type} value={value} onChange={e => onChange(e.target.value)} required /></label>
+}
+
+function ManagerStep({ draft, update }) {
+  return <div className="managerGrid">
+    <Field label="Nome completo do gestor" hint="Responsável pelo envio" value={draft.manager} onChange={v => update('manager',v)} />
+    <Field label="Cargo ou função" hint="Função do gestor" value={draft.role} onChange={v => update('role',v)} />
+    <Field label="Setor / unidade" hint="Área responsável pelo planejamento" value={draft.area} onChange={v => update('area',v)} />
+    <Field label="Quantidade de colaboradores" hint="Número aproximado" type="number" value={draft.headcount} onChange={v => update('headcount',v)} />
+  </div>
+}
+
+function TrainingCard({ training, index, update, duplicate, remove, removable }) {
+  const set = (key, value) => update(training.id, key, value)
+  return <article className="trainingCard">
+    <header><strong>Treinamento {index + 1}</strong><div><button type="button" className="smallButton" onClick={() => duplicate(training.id)}>Duplicar</button><button type="button" className="smallButton danger" onClick={() => remove(training.id)} disabled={!removable}>Remover</button></div></header>
+    <div className="trainingGrid">
+      <label className="span2">Tema do treinamento *<input value={training.topic} onChange={e => set('topic',e.target.value)} placeholder="Ex.: Segurança na administração de medicamentos" required /></label>
+      <label className="span2">Necessidade observada *<input value={training.need} onChange={e => set('need',e.target.value)} placeholder="O que precisa melhorar na equipe?" required /></label>
+      <label>Público *<input value={training.audience} onChange={e => set('audience',e.target.value)} placeholder="Ex.: Enfermagem" required /></label>
+      <label>Período *<select value={training.quarter} onChange={e => set('quarter',e.target.value)}>{quarters.map(x => <option key={x}>{x}</option>)}</select></label>
+      <label>Prioridade *<select value={training.priority} onChange={e => set('priority',e.target.value)}>{priorities.map(x => <option key={x}>{x}</option>)}</select></label>
+      <label>Frequência *<select value={training.frequency} onChange={e => set('frequency',e.target.value)}>{frequencies.map(x => <option key={x}>{x}</option>)}</select></label>
+      <label>Modalidade *<select value={training.modality || modalities[0]} onChange={e => set('modality',e.target.value)}>{modalities.map(x => <option key={x}>{x}</option>)}</select></label>
+    </div>
+  </article>
+}
+
+function TrainingsStep({ trainings, setTrainings }) {
+  const update = (id,key,value) => setTrainings(list => list.map(t => t.id === id ? {...t,[key]:value} : t))
+  const duplicate = id => setTrainings(list => { const i=list.findIndex(t=>t.id===id); const next={...list[i],id:crypto.randomUUID()}; return [...list.slice(0,i+1),next,...list.slice(i+1)] })
+  const remove = id => setTrainings(list => list.length > 1 ? list.filter(t => t.id !== id) : list)
+  return <><div className="trainingList">{trainings.map((t,i) => <TrainingCard key={t.id} training={t} index={i} update={update} duplicate={duplicate} remove={remove} removable={trainings.length > 1} />)}</div><button type="button" className="addButton" onClick={() => setTrainings(list => [...list,newTraining()])}>+ Adicionar outro treinamento</button></>
+}
+
+function ReviewStep({ draft, update }) {
+  return <><div className="reviewList">{draft.trainings.map((t,i) => <article key={t.id}><div><small>Treinamento {i+1}</small><b>{t.topic}</b><small>{t.need}</small></div><span><small>Público</small>{t.audience}</span><span><small>Período</small>{t.quarter}</span><span><small>Modalidade</small>{t.modality || modalities[0]}</span><span><small>Prioridade</small>{t.priority}</span></article>)}</div>
+    <label className="confirm"><input type="checkbox" checked={draft.confirmed} onChange={e => update('confirmed',e.target.checked)} /><span><b>Confirmo o planejamento anual</b><small>Os treinamentos representam as necessidades da minha área para 2027.</small></span></label></>
+}
+
+function Wizard({ draft, setDraft, onComplete }) {
+  const [step,setStep] = useState(0), [error,setError] = useState('')
+  const titleRef = useRef(null)
+  useEffect(() => { titleRef.current?.focus() }, [step])
+  const update = (key,value) => setDraft(d => ({...d,[key]:value}))
+  const valid = () => {
+    if(step===0 && (!draft.manager.trim() || !draft.role.trim() || !draft.area.trim() || Number(draft.headcount)<=0)) return 'Preencha todos os dados da área.'
+    if(step===1 && draft.trainings.some(t => !t.topic.trim() || !t.need.trim() || !t.audience.trim())) return 'Complete tema, necessidade e público de todos os treinamentos.'
+    if(step===2 && !draft.confirmed) return 'Confirme o planejamento antes de enviar.'
+    return ''
+  }
+  const next = () => { const message=valid(); setError(message); if(message) return; step<2 ? setStep(s=>s+1) : onComplete() }
+  return <section className="wizard"><aside><p>Planejamento da sua área</p><h2>Treinamentos para o ano inteiro</h2>{steps.map((s,i)=><div className={`step ${i===step?'current':''}`} key={s}><i>{i<step?'✓':i+1}</i>{s}</div>)}</aside><div className="formPanel">
+    <div className="progress" role="progressbar" aria-valuemin="1" aria-valuemax="3" aria-valuenow={step+1}><i style={{width:`${(step+1)/3*100}%`}} /></div><p className="eyebrow">Etapa {step+1} de 3</p><h2 ref={titleRef} tabIndex="-1">{['Identificação da área','Treinamentos do ano','Revisar e enviar'][step]}</h2><p className="hint">{['Preencha uma única vez. Os dados serão aplicados a todo o planejamento.','Adicione, duplique ou remova treinamentos na mesma tela.','Confira tudo antes do envio único.'][step]}</p>
+    {error && <p className="error" role="alert">{error}</p>}
+    {step===0 && <ManagerStep draft={draft} update={update} />}{step===1 && <TrainingsStep trainings={draft.trainings} setTrainings={trainings => setDraft(d => ({...d,trainings:typeof trainings==='function'?trainings(d.trainings):trainings}))} />}{step===2 && <ReviewStep draft={draft} update={update} />}
+    <div className="actions"><button type="button" className="back" onClick={()=>setStep(s=>s-1)} disabled={!step}>← Voltar</button><button type="button" className="primary" onClick={next}>{step===2?'Adicionar ao plano anual ✓':'Salvar e continuar →'}</button></div>
+  </div></section>
+}
+
+function Plan({ items, finalize, addMore, clear }) {
+  const high=items.filter(x=>x.priority==='Alta').length
+  const hasDraft=items.some(x=>x.status==='Em elaboração')
+  return <section className="plan"><header><div><p className="kicker">Plano anual da unidade · 2027</p><h1>Treinamentos planejados</h1><p>Revise o conjunto e envie a LNT para análise do administrativo.</p></div><div className="planActions"><button onClick={addMore}>+ Adicionar treinamentos</button><button className="primary" onClick={finalize} disabled={!hasDraft}>Enviar para aprovação</button></div></header>
+    <div className="stats"><span><b>{items.length}</b> temas</span><span><b>{high}</b> prioridades altas</span><span><b>{new Set(items.map(x=>x.quarter)).size}</b> trimestres</span></div>
+    <div className="planList">{items.map(x=><article key={x.id}><b>{x.topic}</b><small>{x.area} · {x.audience} · {x.quarter} · {x.modality || modalities[0]} · {x.priority}</small><em className={`planStatus status-${x.status?.toLowerCase().replaceAll(' ','-').replaceAll('ã','a')}`}>{x.status}</em></article>)}</div>
+    {!!items.length && <button className="clear" onClick={clear}>Limpar plano atual</button>}
+  </section>
+}
+
+function UserPortal({ onLogout }) {
+  const [view,setView]=useState('home'), [draft,setDraft]=useState(()=>read('lnt-react-draft',initialDraft)), [items,setItems]=useState([]), [status,setStatus]=useState(''), [loading,setLoading]=useState(true)
+  useEffect(()=>localStorage.setItem('lnt-react-draft',JSON.stringify(draft)),[draft])
+  useEffect(()=>{listTrainings().then(setItems).catch(error=>setStatus(`Erro ao carregar dados: ${error.message}`)).finally(()=>setLoading(false))},[])
+  const complete=async()=>{try{setStatus('Salvando no Supabase...');await createPlan(draft);setItems(await listTrainings());setDraft(d=>({...d,trainings:[newTraining()],confirmed:false}));setStatus(`${draft.trainings.length} treinamento(s) salvo(s) no banco.`);setView('plan')}catch(error){setStatus(`Não foi possível salvar: ${error.message}`)}}
+  const finalize=async()=>{try{const count=await submitPlansForReview();setItems(await listTrainings());setStatus(`${count} LNT${count===1?'':'s'} enviada${count===1?'':'s'} para revisão.`)}catch(error){setStatus(`Não foi possível enviar: ${error.message}`)}}
+  return <><div className="hospitalBar" aria-hidden="true"/><a className="skip" href="#main">Ir para o conteúdo</a><div className="shell"><Header view={view} setView={setView} onLogout={onLogout}/><main id="main">{loading?<p className="loadingState">Carregando dados...</p>:<>{view==='home'&&<Home start={()=>setView('form')}/>} {view==='form'&&<Wizard draft={draft} setDraft={setDraft} onComplete={complete}/>} {view==='plan'&&<Plan items={items} finalize={finalize} addMore={()=>setView('form')} clear={()=>setItems([])}/>}</>}</main></div><div className="status" role="status" aria-live="polite">{status}</div></>
+}
+
+function Login({ onLogin, onSignUp, configError }) {
+  const [creating,setCreating]=useState(false), [role,setRole]=useState('usuario'), [loginData,setLoginData]=useState({email:'',password:''}), [signupData,setSignupData]=useState({name:'',email:'',password:''}), [error,setError]=useState(''), [notice,setNotice]=useState(''), [loading,setLoading]=useState(false)
+  const changePanel=value=>{setCreating(value);setError('');setNotice('')}
+  const submitLogin=async e=>{e.preventDefault();if(!loginData.email.trim()||!loginData.password.trim())return setError('Preencha e-mail e senha para continuar.');setError('');setLoading(true);try{await onLogin(role,loginData.email,loginData.password)}catch(value){setError(value.message)}finally{setLoading(false)}}
+  const submitSignup=async e=>{e.preventDefault();if(!signupData.name.trim()||!signupData.email.trim()||!signupData.password.trim())return setError('Preencha nome, e-mail e senha.');if(signupData.password.length<6)return setError('A senha deve ter pelo menos 6 caracteres.');setError('');setLoading(true);try{const message=await onSignUp(signupData.name,signupData.email,signupData.password);setSignupData({name:'',email:'',password:''});setCreating(false);setNotice(message)}catch(value){setError(value.message)}finally{setLoading(false)}}
+  return <main className="authPage"><div className="authBrand"><span className="brandMark">+</span><span>Trilha LNT<small>Educação Continuada · Ciclo 2027</small></span></div><section className={`authContainer ${creating?'right-panel-active':''}`}>
+    <div className="authFormContainer authSignUp"><form onSubmit={submitSignup}><p className="eyebrow">Primeiro acesso</p><h1>Crie sua conta</h1><span>Preencha seus dados para começar</span><label><span>Nome completo</span><input type="text" autoComplete="name" value={signupData.name} onChange={e=>setSignupData({...signupData,name:e.target.value})} placeholder="Seu nome completo" /></label><label><span>E-mail</span><input type="email" autoComplete="email" value={signupData.email} onChange={e=>setSignupData({...signupData,email:e.target.value})} placeholder="nome@instituicao.com.br" /></label><label><span>Senha</span><input type="password" autoComplete="new-password" value={signupData.password} onChange={e=>setSignupData({...signupData,password:e.target.value})} placeholder="Mínimo de 6 caracteres" /></label>{creating&&error&&<p className="error" role="alert">{error}</p>}<button className="authAction" disabled={loading||!!configError}>{loading?'Criando...':'Criar conta'}</button><button type="button" className="mobileAuthSwitch" onClick={()=>changePanel(false)}>Já tenho uma conta</button></form></div>
+    <div className="authFormContainer authSignIn"><form onSubmit={submitLogin}><p className="eyebrow">Bem-vindo de volta</p><h1>Entrar</h1><span>Use sua conta institucional</span>{configError&&<p className="error" role="alert">{configError}</p>}{notice&&<p className="authNotice" role="status">{notice}</p>}<div className="roleSwitch compact" aria-label="Tipo de acesso"><button type="button" className={role==='usuario'?'selected':''} onClick={()=>setRole('usuario')}><b>Usuário</b></button><button type="button" className={role==='admin'?'selected':''} onClick={()=>setRole('admin')}><b>Administrador</b></button></div><label><span>E-mail</span><input type="email" autoComplete="email" value={loginData.email} onChange={e=>setLoginData({...loginData,email:e.target.value})} placeholder="nome@instituicao.com.br" /></label><label><span>Senha</span><input type="password" autoComplete="current-password" value={loginData.password} onChange={e=>setLoginData({...loginData,password:e.target.value})} placeholder="Digite sua senha" /></label>{!creating&&error&&<p className="error" role="alert">{error}</p>}<button className="authAction" disabled={loading||!!configError}>{loading?'Entrando...':'Entrar'}</button><button type="button" className="mobileAuthSwitch" onClick={()=>changePanel(true)}>Criar uma conta</button></form></div>
+    <div className="authOverlayContainer"><div className="authOverlay"><div className="authOverlayPanel authOverlayLeft"><span className="overlayPlus">+</span><h1>Já possui conta?</h1><p>Entre para continuar seu planejamento anual de treinamentos.</p><button type="button" className="authGhost" onClick={()=>changePanel(false)}>Fazer login</button></div><div className="authOverlayPanel authOverlayRight"><span className="overlayPlus">+</span><h1>Olá!</h1><p>Crie sua conta e comece a planejar o desenvolvimento da sua equipe.</p><button type="button" className="authGhost" onClick={()=>changePanel(true)}>Criar minha conta</button></div></div></div>
+  </section></main>
+}
+
+function AdminPortal({ onLogout }) {
+  const [plans,setPlans]=useState([]), [openPlan,setOpenPlan]=useState(null), [selectedArea,setSelectedArea]=useState(''), [error,setError]=useState(''), [notice,setNotice]=useState(''), [loading,setLoading]=useState(true)
+  const load=()=>listPlansForReview().then(setPlans).catch(value=>setError(value.message)).finally(()=>setLoading(false))
+  useEffect(()=>{load()},[])
+  const downloadPdf=async plan=>{const {downloadPlanPdf}=await import('./lib/planPdf');downloadPlanPdf(plan)}
+  const approve=async plan=>{try{setError('');const reviewedAt=new Date().toISOString();await approvePlan(plan.id);await downloadPdf({...plan,status:'Aprovado',reviewed_at:reviewedAt});setNotice(`LNT de ${plan.area} aprovada. O PDF foi gerado.`);setOpenPlan(null);await load()}catch(value){setError(`Não foi possível aprovar: ${value.message}`)}}
+  const areas=[...new Set(plans.map(plan=>plan.area).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'))
+  const visiblePlans=selectedArea?plans.filter(plan=>plan.area===selectedArea):plans
+  const pending=visiblePlans.filter(plan=>plan.status==='Aguardando revisão'), approved=visiblePlans.filter(plan=>plan.status==='Aprovado'), trainings=visiblePlans.reduce((total,plan)=>total+(plan.trainings?.length||0),0)
+  return <><div className="hospitalBar"/><div className="shell"><header className="topbar"><div className="brand"><span className="brandMark">+</span><span>Trilha LNT<small>Painel administrativo</small></span></div><button className="logoutButton" onClick={onLogout}>Sair</button></header><main className="adminPage">{error&&<p className="error" role="alert">{error}</p>}{notice&&<p className="authNotice" role="status">{notice}</p>}<header><div><p className="kicker">Central de revisão · Ciclo 2027</p><h1>{selectedArea||'LNTs por setor'}</h1><p>{selectedArea?'Arquivos, revisões e documentos deste setor.':'Selecione um setor para visualizar suas LNTs separadamente.'}</p></div><span className="adminBadge">Acesso administrativo</span></header><section className="sectorBrowser" aria-label="Setores"><div className="sectorBrowserHeader"><div><h2>Setores</h2><p>Escolha uma área para abrir seus arquivos.</p></div>{selectedArea&&<button onClick={()=>{setSelectedArea('');setOpenPlan(null)}}>Ver todos os setores</button>}</div><div className="sectorGrid"><button className={!selectedArea?'active':''} onClick={()=>{setSelectedArea('');setOpenPlan(null)}}><span className="sectorIcon">⌂</span><b>Todos os setores</b><small>{plans.length} LNT{plans.length===1?'':'s'}</small></button>{areas.map(area=>{const areaPlans=plans.filter(plan=>plan.area===area),areaPending=areaPlans.filter(plan=>plan.status==='Aguardando revisão').length;return <button key={area} className={selectedArea===area?'active':''} onClick={()=>{setSelectedArea(area);setOpenPlan(null)}}><span className="sectorIcon">+</span><b>{area}</b><small>{areaPlans.length} LNT{areaPlans.length===1?'':'s'}{areaPending?` · ${areaPending} pendente${areaPending===1?'':'s'}`:''}</small></button>})}</div></section><div className="adminStats"><article><small>Aguardando revisão</small><b>{pending.length}</b><span>planos pendentes</span></article><article><small>Planos aprovados</small><b>{approved.length}</b><span>revisões concluídas</span></article><article><small>Treinamentos</small><b>{trainings}</b><span>temas cadastrados</span></article></div><section className="reviewQueue"><div className="queueTitle"><h2>{selectedArea?`Fila de ${selectedArea}`:'Fila de aprovação'}</h2><p>Planos mais recentes aparecem primeiro.</p></div>{loading?<p className="loadingState">Carregando LNTs...</p>:pending.length?pending.map(plan=><article className="reviewPlan" key={plan.id}><div className="reviewPlanSummary"><div><span className="pendingBadge">Aguardando revisão</span><h3>{plan.area}</h3><p>{plan.profiles?.full_name||plan.manager} · {plan.headcount} colaboradores · {plan.trainings?.length||0} treinamentos</p><small>Protocolo {plan.protocol}</small></div><button className="reviewButton" onClick={()=>setOpenPlan(openPlan===plan.id?null:plan.id)}>{openPlan===plan.id?'Fechar revisão':'Revisar LNT'}</button></div>{openPlan===plan.id&&<div className="reviewDetails"><div className="managerDetails"><span><small>Gestor</small><b>{plan.manager}</b></span><span><small>Cargo</small><b>{plan.manager_role}</b></span><span><small>Área</small><b>{plan.area}</b></span></div>{plan.trainings.map(training=><div className="reviewTraining" key={training.id}><div><small>Tema</small><b>{training.topic}</b><p>{training.need}</p></div><span><small>Público</small>{training.audience}</span><span><small>Período</small>{training.quarter}</span><span><small>Modalidade</small>{training.modality}</span><span><small>Prioridade</small>{training.priority}</span></div>)}<div className="approvalActions"><p>Ao aprovar, esta decisão ficará registrada e o PDF será baixado.</p><button className="approveButton" onClick={()=>approve(plan)}>Aprovar e gerar PDF ✓</button></div></div>}</article>):<div className="emptyState"><b>Nenhuma LNT aguardando revisão</b><span>{selectedArea?'Este setor não possui planos pendentes.':'Os novos envios dos usuários aparecerão aqui.'}</span></div>}</section>{approved.length>0&&<section className="approvedList"><h2>{selectedArea?`Arquivos aprovados de ${selectedArea}`:'Aprovadas recentemente'}</h2>{approved.map(plan=><article key={plan.id}><span><b>{plan.area}</b><small>{plan.manager} · {plan.protocol}</small></span><div className="approvedActions"><em>Aprovado</em><button onClick={()=>downloadPdf(plan)}>Baixar PDF</button></div></article>)}</section>}</main></div></>
+}
+
+const routeFor=role=>role==='admin'?'/admin':'/usuario'
+export default function App(){
+  const [session,setSession]=useState(null), [loading,setLoading]=useState(true), [path,setPath]=useState(window.location.pathname)
+  useEffect(()=>{if(!supabase){setLoading(false);return}supabase.auth.getSession().then(async({data})=>{if(data.session){const profile=await getCurrentProfile(data.session.user.id);setSession({auth:data.session,role:profile.role})}}).catch(()=>supabase.auth.signOut()).finally(()=>setLoading(false));const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{if(!next)setSession(null)});return()=>subscription.unsubscribe()},[])
+  useEffect(()=>{const sync=()=>setPath(window.location.pathname);window.addEventListener('popstate',sync);return()=>window.removeEventListener('popstate',sync)},[])
+  useEffect(()=>{if(loading)return;const expected=session?routeFor(session.role):'/login';if(path!==expected){window.history.replaceState({},'',expected);setPath(expected)}},[session,path,loading])
+  const login=async(role,email,password)=>{if(!supabase)throw new Error('Configure as variáveis do Supabase no arquivo .env.');const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw new Error('E-mail ou senha inválidos.');const profile=await getCurrentProfile(data.user.id);if(profile.role!==role){await supabase.auth.signOut();throw new Error(`Esta conta não possui perfil de ${role==='admin'?'administrador':'usuário'}.`)}setSession({auth:data.session,role:profile.role})}
+  const signUp=async(name,email,password)=>{if(!supabase)throw new Error('Configure as variáveis do Supabase no arquivo .env.');const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:name.trim()}}});if(error)throw new Error(error.message==='User already registered'?'Este e-mail já está cadastrado.':error.message);if(data.session)await supabase.auth.signOut();return data.session?'Conta criada. Você já pode entrar.':'Conta criada. Confirme o link enviado para seu e-mail antes de entrar.'}
+  const logout=async()=>{await supabase?.auth.signOut();setSession(null)}
+  if(loading)return <main className="loadingState">Carregando sessão...</main>
+  if(!session)return <Login onLogin={login} onSignUp={signUp} configError={isSupabaseConfigured?'':'Configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no arquivo .env.'}/>
+  return session.role==='admin'?<AdminPortal onLogout={logout}/>:<UserPortal onLogout={logout}/>
+}

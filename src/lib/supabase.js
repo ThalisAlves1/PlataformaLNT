@@ -1,0 +1,49 @@
+import { createClient } from '@supabase/supabase-js'
+
+const url = import.meta.env.VITE_SUPABASE_URL
+const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+
+export const isSupabaseConfigured = Boolean(url && anonKey)
+export const supabase = isSupabaseConfigured
+  ? createClient(url, anonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
+  : null
+
+export async function getCurrentProfile(userId) {
+  const { data, error } = await supabase.from('profiles').select('id, full_name, role').eq('id', userId).single()
+  if (error) throw error
+  return data
+}
+
+export async function listTrainings() {
+  const { data, error } = await supabase.from('trainings').select('*, plans!inner(manager, area, status, protocol, submitted_at, user_id)').order('created_at', { ascending: false })
+  if (error) throw error
+  return data.map(row => ({ ...row, manager: row.plans.manager, area: row.plans.area, status: row.plans.status, planId: row.plans.protocol, submittedAt: row.plans.submitted_at, userId: row.plans.user_id }))
+}
+
+export async function createPlan(draft) {
+  const { data: { user } } = await supabase.auth.getUser()
+  const { data: plan, error: planError } = await supabase.from('plans').insert({ user_id: user.id, manager: draft.manager, manager_role: draft.role, area: draft.area, headcount: Number(draft.headcount), status: 'Em elaboração' }).select('id').single()
+  if (planError) throw planError
+  const rows = draft.trainings.map(training => ({ plan_id: plan.id, topic: training.topic, need: training.need, audience: training.audience, quarter: training.quarter, priority: training.priority, frequency: training.frequency, modality: training.modality || 'Presencial' }))
+  const { data, error } = await supabase.from('trainings').insert(rows).select()
+  if (error) throw error
+  return data
+}
+
+export async function submitPlansForReview() {
+  const { data, error } = await supabase.rpc('submit_own_draft_plans')
+  if (error) throw error
+  return data
+}
+
+export async function listPlansForReview() {
+  const { data, error } = await supabase.from('plans').select('*, profiles!plans_user_id_fkey(full_name), trainings(*)').order('created_at', { ascending: false })
+  if (error) throw error
+  return data
+}
+
+export async function approvePlan(planId) {
+  const { data: { user } } = await supabase.auth.getUser()
+  const { error } = await supabase.from('plans').update({ status: 'Aprovado', reviewed_by: user.id, reviewed_at: new Date().toISOString() }).eq('id', planId).eq('status', 'Aguardando revisão')
+  if (error) throw error
+}
