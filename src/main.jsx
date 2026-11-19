@@ -17,6 +17,7 @@ import './admin-v2.css'
 import './notification-bell.css'
 import './lnt-feedback.css'
 import './saving-page.css'
+import './ona-training-form.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode><App /></StrictMode>,

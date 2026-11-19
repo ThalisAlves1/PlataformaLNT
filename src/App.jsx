@@ -5,10 +5,16 @@ const quarters = ['1º trimestre', '2º trimestre', '3º trimestre', '4º trimes
 const priorities = ['Alta', 'Média', 'Programada']
 const frequencies = ['Uma vez', 'Mensal', 'Trimestral', 'Semestral', 'Anual', 'Na admissão']
 const modalities = ['Presencial', 'EAD (Academia HUSF)', 'Híbrido (EAD e presencial)', 'In loco (no setor)']
+const needSources = ['Evento adverso ou incidente', 'Não conformidade', 'Auditoria interna ou externa', 'Indicador abaixo da meta', 'Atualização de protocolo', 'Mudança de processo ou equipamento', 'Requisito legal', 'Avaliação de competência', 'Reclamação de paciente', 'Integração de novos colaboradores', 'Reciclagem periódica', 'Planejamento estratégico']
+const riskLevels = ['Baixo', 'Moderado', 'Alto', 'Crítico']
+const competencyTypes = ['Conhecimento', 'Habilidade técnica', 'Comportamento', 'Liderança', 'Segurança assistencial', 'Gestão de processos', 'Comunicação entre equipes']
+const evidenceMethods = ['Lista de presença', 'Avaliação e lista de presença', 'Certificado', 'Checklist de competência', 'Registro em plataforma EAD', 'Material e registro fotográfico']
+const assessmentMethods = ['Prova teórica', 'Avaliação prática', 'Simulação', 'Observação direta', 'Checklist de competência', 'Estudo de caso', 'Sem avaliação formal']
+const effectivenessMethods = ['Auditoria de processo', 'Indicador assistencial', 'Observação direta', 'Reavaliação de competência', 'Análise de incidentes', 'Pesquisa com a equipe']
 const steps = ['Sua área', 'Treinamentos do ano', 'Revisar e enviar']
 
 const newTraining = () => ({
-  id: crypto.randomUUID(), topic: '', need: '', audience: '', quarter: quarters[0], priority: priorities[1], frequency: frequencies[4], modality: modalities[0],
+  id: crypto.randomUUID(), topic: '', need: '', need_source: '', process_name: '', risk_description: '', risk_level: riskLevels[1], objective: '', competency_type: competencyTypes[0], indicator_name: '', baseline_value: '', target_value: '', audience: '', target_count: '', coverage_target: '90', mandatory: 'Sim', scheduled_date: '', duration_hours: '', responsible: '', quarter: quarters[0], priority: priorities[1], frequency: frequencies[4], modality: modalities[0], evidence_method: evidenceMethods[0], assessment_method: assessmentMethods[0], effectiveness_method: effectivenessMethods[0], effectiveness_days: '60',
 })
 const initialDraft = { manager: '', role: '', area: '', section: '', headcount: '', trainings: [newTraining()], confirmed: false }
 const sectors = [
@@ -33,6 +39,24 @@ const sections = [
   'UTI ADULTO - ALA 09', 'UTI NEONATOLOGICA', 'UTI PEDIATRICA', 'UTI PEDIATRICA - UTI NEONATOLOGICA',
 ]
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback } }
+
+const managerHelp = {
+  'Nome completo do gestor': ['Informe o nome da pessoa responsável por este planejamento anual.', 'Ex.: Maria da Silva'],
+  'Cargo ou função': ['Informe o cargo ou a função exercida pelo gestor responsável.', 'Ex.: Coordenadora de Enfermagem'],
+  'Setor / unidade': ['Selecione a área principal à qual o planejamento pertence.', 'Ex.: Enfermagem'],
+  'Seção': ['Selecione a subdivisão específica do setor que realizará os treinamentos.', 'Ex.: UTI ADULTO'],
+  'Quantidade de colaboradores': ['Informe o total aproximado de colaboradores lotados na área.', 'Ex.: 35'],
+}
+
+function QuestionHelp({ title, children, example }) {
+  return <span className="questionTitle">
+    <span>{title}</span>
+    <span className="questionHelp" tabIndex="0" aria-label={`Ajuda para preencher ${title.replace(' *','')}`}>
+      <span className="questionHelpIcon" aria-hidden="true">?</span>
+      <span className="questionHelpPopup" role="tooltip"><strong>Como preencher</strong>{children}{example&&<small><b>Exemplo:</b> {example}</small>}</span>
+    </span>
+  </span>
+}
 
 function Header({ view, setView, onLogout }) {
   return <header className="topbar">
@@ -59,7 +83,8 @@ function Home({ start }) {
 
 function Field({ label, value, onChange, type='text', hint, options, placeholder='Selecione uma opção' }) {
   const id = `f-${label.replace(/\W/g,'-')}`
-  return <label htmlFor={id} className="fieldLabel"><span>{label} <i aria-hidden="true">*</i></span>{hint && <small>{hint}</small>}{options?<select id={id} value={value} onChange={e=>onChange(e.target.value)} required><option value="" disabled>{placeholder}</option>{options.map(option=><option key={option} value={option}>{option}</option>)}</select>:<input id={id} type={type} value={value} onChange={e => onChange(e.target.value)} required />}</label>
+  const help = managerHelp[label]
+  return <label htmlFor={id} className="fieldLabel"><QuestionHelp title={`${label} *`} example={help?.[1]}>{help?.[0]||hint}</QuestionHelp>{hint && <small>{hint}</small>}{options?<select id={id} value={value} onChange={e=>onChange(e.target.value)} required><option value="" disabled>{placeholder}</option>{options.map(option=><option key={option} value={option}>{option}</option>)}</select>:<input id={id} type={type} value={value} onChange={e => onChange(e.target.value)} required />}</label>
 }
 
 function ManagerStep({ draft, update }) {
@@ -76,15 +101,36 @@ function TrainingCard({ training, index, update, duplicate, remove, removable })
   const set = (key, value) => update(training.id, key, value)
   return <article className="trainingCard">
     <header><strong>Treinamento {index + 1}</strong><div><button type="button" className="smallButton" onClick={() => duplicate(training.id)}>Duplicar</button><button type="button" className="smallButton danger" onClick={() => remove(training.id)} disabled={!removable}>Remover</button></div></header>
-    <div className="trainingGrid">
-      <label className="span2">Tema do treinamento *<input value={training.topic} onChange={e => set('topic',e.target.value)} placeholder="Ex.: Segurança na administração de medicamentos" required /></label>
-      <label className="span2">Necessidade observada *<input value={training.need} onChange={e => set('need',e.target.value)} placeholder="O que precisa melhorar na equipe?" required /></label>
-      <label>Público *<input value={training.audience} onChange={e => set('audience',e.target.value)} placeholder="Ex.: Enfermagem" required /></label>
-      <label>Período *<select value={training.quarter} onChange={e => set('quarter',e.target.value)}>{quarters.map(x => <option key={x}>{x}</option>)}</select></label>
-      <label>Prioridade *<select value={training.priority} onChange={e => set('priority',e.target.value)}>{priorities.map(x => <option key={x}>{x}</option>)}</select></label>
-      <label>Frequência *<select value={training.frequency} onChange={e => set('frequency',e.target.value)}>{frequencies.map(x => <option key={x}>{x}</option>)}</select></label>
-      <label>Modalidade *<select value={training.modality || modalities[0]} onChange={e => set('modality',e.target.value)}>{modalities.map(x => <option key={x}>{x}</option>)}</select></label>
-    </div>
+    <fieldset className="onaBlock"><legend>1. Por que treinar?</legend><div className="trainingGrid">
+      <label className="span2"><QuestionHelp title="Tema do treinamento *" example="Identificação segura do paciente">Dê um nome claro e direto ao treinamento que será realizado.</QuestionHelp><input value={training.topic||''} onChange={e=>set('topic',e.target.value)} placeholder="Ex.: Identificação segura do paciente" required/></label>
+      <label className="span2"><QuestionHelp title="Necessidade observada *" example="Falhas recorrentes na conferência dos dois identificadores.">Descreva a situação real, problema ou oportunidade que motivou o treinamento.</QuestionHelp><textarea value={training.need||''} onChange={e=>set('need',e.target.value)} placeholder="Descreva o problema ou oportunidade identificada" required/></label>
+      <label><QuestionHelp title="Origem da necessidade *" example="Indicador abaixo da meta">Selecione de onde veio a evidência de que este treinamento é necessário.</QuestionHelp><select value={training.need_source||''} onChange={e=>set('need_source',e.target.value)} required><option value="" disabled>Selecione</option>{needSources.map(x=><option key={x}>{x}</option>)}</select></label>
+      <label><QuestionHelp title="Processo relacionado *" example="Administração de medicamentos">Informe o processo institucional diretamente afetado pelo treinamento.</QuestionHelp><input value={training.process_name||''} onChange={e=>set('process_name',e.target.value)} placeholder="Ex.: Administração de medicamentos" required/></label>
+      <label className="span2"><QuestionHelp title="Risco que será reduzido *" example="Administração de medicamento ao paciente errado.">Explique qual risco ao paciente, colaborador ou processo será prevenido ou reduzido.</QuestionHelp><textarea value={training.risk_description||''} onChange={e=>set('risk_description',e.target.value)} placeholder="Qual risco para paciente, equipe ou processo será tratado?" required/></label>
+      <label><QuestionHelp title="Nível do risco *" example="Alto">Classifique a gravidade e a probabilidade do risco caso o treinamento não aconteça.</QuestionHelp><select value={training.risk_level||riskLevels[1]} onChange={e=>set('risk_level',e.target.value)}>{riskLevels.map(x=><option key={x}>{x}</option>)}</select></label>
+      <label><QuestionHelp title="Prioridade *" example="Alta">Defina a urgência do treinamento considerando riscos, prazos e requisitos institucionais.</QuestionHelp><select value={training.priority} onChange={e=>set('priority',e.target.value)}>{priorities.map(x=><option key={x}>{x}</option>)}</select></label>
+    </div></fieldset>
+    <fieldset className="onaBlock"><legend>2. O que desenvolver?</legend><div className="trainingGrid">
+      <label className="span2"><QuestionHelp title="Objetivo mensurável *" example="Elevar a adesão de 82% para 95% em 60 dias.">Descreva o resultado concreto que deve ser alcançado, incluindo medida e prazo sempre que possível.</QuestionHelp><textarea value={training.objective||''} onChange={e=>set('objective',e.target.value)} placeholder="Ex.: elevar a adesão de 82% para 95% em 60 dias" required/></label>
+      <label><QuestionHelp title="Competência desenvolvida *" example="Segurança assistencial">Selecione o principal tipo de conhecimento, habilidade ou comportamento que será desenvolvido.</QuestionHelp><select value={training.competency_type||competencyTypes[0]} onChange={e=>set('competency_type',e.target.value)}>{competencyTypes.map(x=><option key={x}>{x}</option>)}</select></label>
+      <label><QuestionHelp title="Indicador relacionado *" example="Adesão à identificação segura">Informe qual indicador permitirá acompanhar o impacto do treinamento.</QuestionHelp><input value={training.indicator_name||''} onChange={e=>set('indicator_name',e.target.value)} placeholder="Nome do indicador" required/></label>
+      <label><QuestionHelp title="Resultado atual" example="82%">Registre o valor atual do indicador, antes do treinamento. Deixe vazio somente se ainda não houver medição.</QuestionHelp><input value={training.baseline_value||''} onChange={e=>set('baseline_value',e.target.value)} placeholder="Ex.: 82%"/></label>
+      <label><QuestionHelp title="Meta esperada *" example="95%">Informe o valor que o indicador deve atingir depois do treinamento.</QuestionHelp><input value={training.target_value||''} onChange={e=>set('target_value',e.target.value)} placeholder="Ex.: 95%" required/></label>
+    </div></fieldset>
+    <fieldset className="onaBlock"><legend>3. Quem participará?</legend><div className="trainingGrid">
+      <label className="span2"><QuestionHelp title="Público / cargos *" example="Enfermeiros e técnicos de enfermagem">Informe quais cargos, funções ou equipes precisam participar.</QuestionHelp><input value={training.audience||''} onChange={e=>set('audience',e.target.value)} placeholder="Ex.: enfermeiros e técnicos de enfermagem" required/></label>
+      <label><QuestionHelp title="Quantidade planejada *" example="30">Informe quantas pessoas deverão ser treinadas.</QuestionHelp><input type="number" min="1" value={training.target_count||''} onChange={e=>set('target_count',e.target.value)}/></label>
+      <label><QuestionHelp title="Meta de cobertura (%) *" example="90%">Defina qual percentual do público planejado deve concluir o treinamento.</QuestionHelp><input type="number" min="1" max="100" value={training.coverage_target||''} onChange={e=>set('coverage_target',e.target.value)} required/></label>
+      <label><QuestionHelp title="Treinamento obrigatório?" example="Sim">Marque “Sim” quando houver exigência legal, normativa, institucional ou risco que torne a participação obrigatória.</QuestionHelp><select value={training.mandatory||'Sim'} onChange={e=>set('mandatory',e.target.value)}><option>Sim</option><option>Não</option></select></label>
+    </div></fieldset>
+    <fieldset className="onaBlock"><legend>4. Quando e como?</legend><div className="trainingGrid">
+      <label><QuestionHelp title="Data prevista" example="15/03/2027">Informe uma data estimada se ela já estiver definida; caso contrário, selecione apenas o período.</QuestionHelp><input type="date" value={training.scheduled_date||''} onChange={e=>set('scheduled_date',e.target.value)}/></label>
+      <label><QuestionHelp title="Período *" example="1º trimestre">Selecione o trimestre em que o treinamento deverá acontecer.</QuestionHelp><select value={training.quarter} onChange={e=>set('quarter',e.target.value)}>{quarters.map(x=><option key={x}>{x}</option>)}</select></label>
+      <label><QuestionHelp title="Carga horária (horas) *" example="2">Informe a duração total prevista. Use 0,5 para trinta minutos.</QuestionHelp><input type="number" min="0.5" step="0.5" value={training.duration_hours||''} onChange={e=>set('duration_hours',e.target.value)} required/></label>
+      <label><QuestionHelp title="Responsável pela execução *" example="Educação Continuada e Coordenação de Enfermagem">Informe a pessoa, setor ou equipe que ministrará ou organizará o treinamento.</QuestionHelp><input value={training.responsible||''} onChange={e=>set('responsible',e.target.value)} required/></label>
+      <label><QuestionHelp title="Frequência *" example="Anual">Selecione quantas vezes o treinamento deverá ocorrer ou ser renovado.</QuestionHelp><select value={training.frequency} onChange={e=>set('frequency',e.target.value)}>{frequencies.map(x=><option key={x}>{x}</option>)}</select></label>
+      <label><QuestionHelp title="Modalidade *" example="In loco (no setor)">Selecione o formato mais adequado para realização do treinamento.</QuestionHelp><select value={training.modality||modalities[0]} onChange={e=>set('modality',e.target.value)}>{modalities.map(x=><option key={x}>{x}</option>)}</select></label>
+    </div></fieldset>
   </article>
 }
 
@@ -96,7 +142,7 @@ function TrainingsStep({ trainings, setTrainings }) {
 }
 
 function ReviewStep({ draft, update }) {
-  return <><div className="reviewList">{draft.trainings.map((t,i) => <article key={t.id}><div><small>Treinamento {i+1}</small><b>{t.topic}</b><small>{t.need}</small></div><span><small>Público</small>{t.audience}</span><span><small>Período</small>{t.quarter}</span><span><small>Modalidade</small>{t.modality || modalities[0]}</span><span><small>Prioridade</small>{t.priority}</span></article>)}</div>
+  return <><div className="reviewList">{draft.trainings.map((t,i) => <article key={t.id}><div><small>Treinamento {i+1}</small><b>{t.topic}</b><small>{t.objective||t.need}</small></div><span><small>Risco</small>{t.risk_level||'Não informado'}</span><span><small>Público</small>{t.audience}</span><span><small>Meta</small>{t.target_value||'Não informada'}</span></article>)}</div>
     <label className="confirm"><input type="checkbox" checked={draft.confirmed} onChange={e => update('confirmed',e.target.checked)} /><span><b>Confirmo o planejamento anual</b><small>Os treinamentos representam as necessidades da minha área para 2027.</small></span></label></>
 }
 
@@ -107,7 +153,7 @@ function Wizard({ draft, setDraft, onComplete }) {
   const update = (key,value) => setDraft(d => ({...d,[key]:value}))
   const valid = () => {
     if(step===0 && (!draft.manager.trim() || !draft.role.trim() || !draft.area.trim() || !(draft.section||'').trim() || Number(draft.headcount)<=0)) return 'Preencha todos os dados da área.'
-    if(step===1 && draft.trainings.some(t => !t.topic.trim() || !t.need.trim() || !t.audience.trim())) return 'Complete tema, necessidade e público de todos os treinamentos.'
+    if(step===1 && draft.trainings.some(t => !t.topic?.trim() || !t.need?.trim() || !t.need_source || !t.process_name?.trim() || !t.risk_description?.trim() || !t.objective?.trim() || !t.indicator_name?.trim() || !t.target_value?.trim() || !t.audience?.trim() || !t.coverage_target || !t.duration_hours || !t.responsible?.trim())) return 'Complete os campos obrigatórios dos quatro blocos de cada treinamento.'
     if(step===2 && !draft.confirmed) return 'Confirme o planejamento antes de enviar.'
     return ''
   }
