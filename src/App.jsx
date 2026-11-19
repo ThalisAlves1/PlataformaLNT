@@ -38,6 +38,26 @@ const sections = [
   'UNIDADE DE ALIMENTAÇÃO E NUTRIÇÃO', 'UNIDADE DE NUTRIÇÃO CLÍNICA', 'UTI ADULTO',
   'UTI ADULTO - ALA 09', 'UTI NEONATOLOGICA', 'UTI PEDIATRICA', 'UTI PEDIATRICA - UTI NEONATOLOGICA',
 ]
+const demoEmail = 'teste@husf.org.br'
+const demoTopics = [
+  'Identificação segura do paciente', 'Higienização das mãos', 'Segurança na administração de medicamentos',
+  'Prevenção de quedas', 'Prevenção de lesão por pressão', 'Comunicação segura entre equipes',
+  'Protocolo de sepse', 'Parada cardiorrespiratória', 'Uso seguro de equipamentos',
+  'Notificação de incidentes', 'Segurança do paciente e ONA', 'Atendimento humanizado',
+]
+const createDemoDraft = manager => ({
+  manager, role: 'Gestor de demonstração', area: 'Enfermagem', section: 'UTI ADULTO', headcount: '35', confirmed: false,
+  trainings: demoTopics.map((topic,index) => ({
+    ...newTraining(), topic, need: `Demonstração: oportunidade de reforçar ${topic.toLocaleLowerCase('pt-BR')} na equipe.`,
+    need_source: 'Indicador abaixo da meta', process_name: 'Assistência de enfermagem',
+    risk_description: `Demonstração: reduzir riscos relacionados a ${topic.toLocaleLowerCase('pt-BR')}.`,
+    risk_level: index % 3 === 0 ? 'Alto' : 'Moderado', objective: `Demonstração: alcançar 95% de adesão em ${topic.toLocaleLowerCase('pt-BR')} após o treinamento.`,
+    competency_type: 'Segurança assistencial', indicator_name: `Adesão a ${topic}`, baseline_value: '82%', target_value: '95%',
+    audience: 'Enfermeiros e técnicos de enfermagem', target_count: '35', coverage_target: '90', mandatory: 'Sim',
+    scheduled_date: `2027-${String(index + 1).padStart(2,'0')}-15`, quarter: quarters[Math.floor(index / 3)],
+    duration_hours: '2', frequency: 'Anual', modality: index % 2 ? 'In loco (no setor)' : 'Presencial', priority: index % 3 === 0 ? 'Alta' : 'Média',
+  })),
+})
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback } }
 
 const managerHelp = {
@@ -211,7 +231,7 @@ function UserPortalV2({ onLogout }) {
   useEffect(()=>{const syncView=()=>setView(viewFromUrl());window.addEventListener('popstate',syncView);return()=>window.removeEventListener('popstate',syncView)},[])
   useEffect(()=>localStorage.setItem('lnt-react-draft',JSON.stringify(draft)),[draft])
   const loadUserData=()=>Promise.all([listTrainings(),listOwnPlansWithMessages()]).then(([trainings,plans])=>{setItems(trainings);setReturnedPlans(plans.filter(plan=>plan.status==='Devolvido'))}).catch(error=>setStatus(`Erro ao carregar dados: ${error.message}`)).finally(()=>setLoading(false))
-  useEffect(()=>{loadUserData();supabase?.auth.getUser().then(async({data})=>{if(!data.user)return;const profile=await getCurrentProfile(data.user.id);const name=profile.full_name||data.user.user_metadata?.full_name||'';setProfileName(name);if(name)setDraft(current=>current.manager?.trim()?current:{...current,manager:name})}).catch(error=>setStatus(`Não foi possível carregar o perfil: ${error.message}`))},[])
+  useEffect(()=>{loadUserData();supabase?.auth.getUser().then(async({data})=>{if(!data.user)return;const profile=await getCurrentProfile(data.user.id);const name=profile.full_name||data.user.user_metadata?.full_name||'';const isDemoAccount=data.user.email?.trim().toLowerCase()===demoEmail;const managerName=name||(isDemoAccount?'Gestor de Demonstração':'');setProfileName(managerName);if(isDemoAccount){setDraft(current=>current.manager===managerName&&current.area==='Enfermagem'&&current.section==='UTI ADULTO'&&current.trainings?.length>=12?current:createDemoDraft(managerName));setStatus('Modo demonstração: 12 treinamentos fictícios foram carregados.')}else if(managerName)setDraft(current=>current.manager?.trim()?current:{...current,manager:managerName})}).catch(error=>setStatus(`Não foi possível carregar o perfil: ${error.message}`))},[])
   const complete=async()=>{setSaving(true);setStatus('');try{await createPlan(draft);await loadUserData();setDraft({...initialDraft,manager:profileName||draft.manager,trainings:[newTraining()]});setStatus(`${draft.trainings.length} treinamento(s) salvo(s).`);navigate('plan')}catch(error){setStatus(`Não foi possível salvar: ${error.message}`)}finally{setSaving(false)}}
   const finalize=async()=>{try{const count=await submitPlansForReview();await loadUserData();setStatus(`${count} LNT${count===1?'':'s'} enviada${count===1?'':'s'} para revisão.`)}catch(error){setStatus(`Não foi possível enviar: ${error.message}`)}}
   const reply=async(planId,message)=>{try{await sendReviewMessage(planId,message);await loadUserData();setStatus('Mensagem enviada para o administrador.')}catch(error){setStatus(`Não foi possível enviar: ${error.message}`)}}
@@ -306,7 +326,7 @@ export default function App(){
   useEffect(()=>{const sync=()=>setPath(window.location.pathname);window.addEventListener('popstate',sync);return()=>window.removeEventListener('popstate',sync)},[])
   useEffect(()=>{if(loading)return;const expected=session?routeFor(session.role):'/login';if(path!==expected){window.history.replaceState({},'',expected);setPath(expected)}},[session,path,loading])
   const login=async(role,email,password)=>{if(!supabase)throw new Error('Configure as variáveis do Supabase no arquivo .env.');const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw new Error('E-mail ou senha inválidos.');const profile=await getCurrentProfile(data.user.id);if(profile.role!==role){await supabase.auth.signOut();throw new Error(`Esta conta não possui perfil de ${role==='admin'?'administrador':'usuário'}.`)}setSession({auth:data.session,role:profile.role})}
-  const signUp=async(name,email,password)=>{if(!supabase)throw new Error('Configure as variáveis do Supabase no arquivo .env.');const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:name.trim()}}});if(error)throw new Error(error.message==='User already registered'?'Este e-mail já está cadastrado.':error.message);if(!data.session)throw new Error('A confirmação de e-mail ainda está ativada no Supabase. Desative “Confirm email” para permitir acesso imediato.');const profile=await getCurrentProfile(data.user.id);setSession({auth:data.session,role:profile.role});return 'Conta criada e acesso liberado.'}
+  const signUp=async(name,email,password)=>{if(!supabase)throw new Error('Configure as variáveis do Supabase no arquivo .env.');const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:name.trim()}}});if(error){const message=error.message||'';if(message==='User already registered')throw new Error('Este e-mail já está cadastrado.');if(/email signups are disabled|signup is disabled/i.test(message))throw new Error('O cadastro por e-mail está desativado no Supabase. Peça ao administrador para ativar Email e permitir novos cadastros.');if(/email rate limit exceeded|over_email_send_rate_limit/i.test(message))throw new Error('Limite temporário de e-mails atingido no Supabase. Aguarde antes de tentar novamente ou desative a confirmação de e-mail; para produção, configure um SMTP próprio.');throw new Error(message)}if(!data.session)throw new Error('A confirmação de e-mail ainda está ativada no Supabase. Desative “Confirm email” para permitir acesso imediato.');const profile=await getCurrentProfile(data.user.id);setSession({auth:data.session,role:profile.role});return 'Conta criada e acesso liberado.'}
   const logout=async()=>{await supabase?.auth.signOut();setSession(null)}
   if(loading)return <main className="loadingState">Carregando sessão...</main>
   if(!session)return <Login onLogin={login} onSignUp={signUp} configError={isSupabaseConfigured?'':'Configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no arquivo .env.'}/>
