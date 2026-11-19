@@ -130,10 +130,9 @@ function TrainingCard({ training, index, update, duplicate, remove, removable })
       <label><QuestionHelp title="Treinamento obrigatório?" example="Sim">Marque “Sim” quando houver exigência legal, normativa, institucional ou risco que torne a participação obrigatória.</QuestionHelp><select value={training.mandatory||'Sim'} onChange={e=>set('mandatory',e.target.value)}><option>Sim</option><option>Não</option></select></label>
     </div></fieldset>
     <fieldset className="onaBlock"><legend>4. Quando e como?</legend><div className="trainingGrid">
-      <label><QuestionHelp title="Data prevista" example="15/03/2027">Informe uma data estimada. Ao escolher a data, o trimestre será preenchido automaticamente.</QuestionHelp><input type="date" value={training.scheduled_date||''} onChange={e=>setScheduledDate(e.target.value)}/></label>
+      <label><QuestionHelp title="Sugestão de datas" example="15/03/2027">Informe uma data sugerida para o treinamento. Ao escolher a data, o trimestre será preenchido automaticamente.</QuestionHelp><input type="date" value={training.scheduled_date||''} onChange={e=>setScheduledDate(e.target.value)}/></label>
       <label><QuestionHelp title="Período *" example="1º trimestre">O período é calculado automaticamente pela data prevista, mas pode ser alterado manualmente.</QuestionHelp><select value={training.quarter} onChange={e=>set('quarter',e.target.value)}>{quarters.map(x=><option key={x}>{x}</option>)}</select></label>
       <label><QuestionHelp title="Carga horária (horas) *" example="2">Informe a duração total prevista. Use 0,5 para trinta minutos.</QuestionHelp><input type="number" min="0.5" step="0.5" value={training.duration_hours||''} onChange={e=>set('duration_hours',e.target.value)} required/></label>
-      <label><QuestionHelp title="Responsável pela execução *" example="Educação Continuada e Coordenação de Enfermagem">Informe a pessoa, setor ou equipe que ministrará ou organizará o treinamento.</QuestionHelp><input value={training.responsible||''} onChange={e=>set('responsible',e.target.value)} required/></label>
       <label><QuestionHelp title="Frequência *" example="Anual">Selecione quantas vezes o treinamento deverá ocorrer ou ser renovado.</QuestionHelp><select value={training.frequency} onChange={e=>set('frequency',e.target.value)}>{frequencies.map(x=><option key={x}>{x}</option>)}</select></label>
       <label><QuestionHelp title="Modalidade *" example="In loco (no setor)">Selecione o formato mais adequado para realização do treinamento.</QuestionHelp><select value={training.modality||modalities[0]} onChange={e=>set('modality',e.target.value)}>{modalities.map(x=><option key={x}>{x}</option>)}</select></label>
     </div></fieldset>
@@ -159,7 +158,7 @@ function Wizard({ draft, setDraft, onComplete }) {
   const update = (key,value) => setDraft(d => ({...d,[key]:value}))
   const valid = () => {
     if(step===0 && (!draft.manager.trim() || !draft.role.trim() || !draft.area.trim() || !(draft.section||'').trim() || Number(draft.headcount)<=0)) return 'Preencha todos os dados da área.'
-    if(step===1 && draft.trainings.some(t => !t.topic?.trim() || !t.need?.trim() || !t.need_source || !t.process_name?.trim() || !t.risk_description?.trim() || !t.objective?.trim() || !t.indicator_name?.trim() || !t.target_value?.trim() || !t.audience?.trim() || !t.coverage_target || !t.duration_hours || !t.responsible?.trim())) return 'Complete os campos obrigatórios dos quatro blocos de cada treinamento.'
+    if(step===1 && draft.trainings.some(t => !t.topic?.trim() || !t.need?.trim() || !t.need_source || !t.process_name?.trim() || !t.risk_description?.trim() || !t.objective?.trim() || !t.indicator_name?.trim() || !t.target_value?.trim() || !t.audience?.trim() || !t.coverage_target || !t.duration_hours)) return 'Complete os campos obrigatórios dos quatro blocos de cada treinamento.'
     if(step===2 && !draft.confirmed) return 'Confirme o planejamento antes de enviar.'
     return ''
   }
@@ -174,8 +173,10 @@ function Wizard({ draft, setDraft, onComplete }) {
 
 function Plan({ items, finalize, addMore, clear }) {
   const high=items.filter(x=>x.priority==='Alta').length
-  const hasDraft=items.some(x=>x.status==='Em elaboração')
-  return <section className="plan"><header><div><p className="kicker">Plano anual da unidade · 2027</p><h1>Treinamentos planejados</h1><p>Revise o conjunto e envie a LNT para análise do administrativo.</p></div><div className="planActions"><button onClick={addMore}>+ Adicionar treinamentos</button><button className="primary" onClick={finalize} disabled={!hasDraft}>Enviar para aprovação</button></div></header>
+  const draftCount=items.filter(x=>x.status==='Em elaboração').length
+  const missing=Math.max(0,12-draftCount)
+  const canSubmit=draftCount>=12
+  return <section className="plan"><header><div><p className="kicker">Plano anual da unidade · 2027</p><h1>Treinamentos planejados</h1><p>Revise o conjunto e envie a LNT para análise do administrativo.</p>{!canSubmit&&<p className="minimumNotice" role="status"><b>Mínimo de 12 treinamentos:</b> cadastre mais {missing} para liberar o envio.</p>}</div><div className="planActions"><button onClick={addMore}>+ Adicionar treinamentos</button><button className="primary" onClick={finalize} disabled={!canSubmit} title={canSubmit?'Enviar para aprovação':`Cadastre mais ${missing} treinamento(s)`}>Enviar para aprovação</button></div></header>
     <div className="stats"><span><b>{items.length}</b> temas</span><span><b>{high}</b> prioridades altas</span><span><b>{new Set(items.map(x=>x.quarter)).size}</b> trimestres</span></div>
     <div className="planList">{items.map(x=><article key={x.id}><b>{x.topic}</b><small>{x.area} · {x.audience} · {x.quarter} · {x.modality || modalities[0]} · {x.priority}</small><em className={`planStatus status-${x.status?.toLowerCase().replaceAll(' ','-').replaceAll('ã','a')}`}>{x.status}</em></article>)}</div>
     {!!items.length && <button className="clear" onClick={clear}>Limpar plano atual</button>}
