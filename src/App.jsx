@@ -99,6 +99,12 @@ function ManagerStep({ draft, update }) {
 
 function TrainingCard({ training, index, update, duplicate, remove, removable }) {
   const set = (key, value) => update(training.id, key, value)
+  const setScheduledDate = value => {
+    set('scheduled_date', value)
+    if (!value) return
+    const month = Number(value.split('-')[1])
+    if (month >= 1 && month <= 12) set('quarter', quarters[Math.floor((month - 1) / 3)])
+  }
   return <article className="trainingCard">
     <header><strong>Treinamento {index + 1}</strong><div><button type="button" className="smallButton" onClick={() => duplicate(training.id)}>Duplicar</button><button type="button" className="smallButton danger" onClick={() => remove(training.id)} disabled={!removable}>Remover</button></div></header>
     <fieldset className="onaBlock"><legend>1. Por que treinar?</legend><div className="trainingGrid">
@@ -124,8 +130,8 @@ function TrainingCard({ training, index, update, duplicate, remove, removable })
       <label><QuestionHelp title="Treinamento obrigatório?" example="Sim">Marque “Sim” quando houver exigência legal, normativa, institucional ou risco que torne a participação obrigatória.</QuestionHelp><select value={training.mandatory||'Sim'} onChange={e=>set('mandatory',e.target.value)}><option>Sim</option><option>Não</option></select></label>
     </div></fieldset>
     <fieldset className="onaBlock"><legend>4. Quando e como?</legend><div className="trainingGrid">
-      <label><QuestionHelp title="Data prevista" example="15/03/2027">Informe uma data estimada se ela já estiver definida; caso contrário, selecione apenas o período.</QuestionHelp><input type="date" value={training.scheduled_date||''} onChange={e=>set('scheduled_date',e.target.value)}/></label>
-      <label><QuestionHelp title="Período *" example="1º trimestre">Selecione o trimestre em que o treinamento deverá acontecer.</QuestionHelp><select value={training.quarter} onChange={e=>set('quarter',e.target.value)}>{quarters.map(x=><option key={x}>{x}</option>)}</select></label>
+      <label><QuestionHelp title="Data prevista" example="15/03/2027">Informe uma data estimada. Ao escolher a data, o trimestre será preenchido automaticamente.</QuestionHelp><input type="date" value={training.scheduled_date||''} onChange={e=>setScheduledDate(e.target.value)}/></label>
+      <label><QuestionHelp title="Período *" example="1º trimestre">O período é calculado automaticamente pela data prevista, mas pode ser alterado manualmente.</QuestionHelp><select value={training.quarter} onChange={e=>set('quarter',e.target.value)}>{quarters.map(x=><option key={x}>{x}</option>)}</select></label>
       <label><QuestionHelp title="Carga horária (horas) *" example="2">Informe a duração total prevista. Use 0,5 para trinta minutos.</QuestionHelp><input type="number" min="0.5" step="0.5" value={training.duration_hours||''} onChange={e=>set('duration_hours',e.target.value)} required/></label>
       <label><QuestionHelp title="Responsável pela execução *" example="Educação Continuada e Coordenação de Enfermagem">Informe a pessoa, setor ou equipe que ministrará ou organizará o treinamento.</QuestionHelp><input value={training.responsible||''} onChange={e=>set('responsible',e.target.value)} required/></label>
       <label><QuestionHelp title="Frequência *" example="Anual">Selecione quantas vezes o treinamento deverá ocorrer ou ser renovado.</QuestionHelp><select value={training.frequency} onChange={e=>set('frequency',e.target.value)}>{frequencies.map(x=><option key={x}>{x}</option>)}</select></label>
@@ -196,11 +202,11 @@ function SavingTrainingPage() {
 }
 
 function UserPortalV2({ onLogout }) {
-  const [view,setView]=useState('home'), [draft,setDraft]=useState(()=>read('lnt-react-draft',initialDraft)), [items,setItems]=useState([]), [returnedPlans,setReturnedPlans]=useState([]), [status,setStatus]=useState(''), [loading,setLoading]=useState(true), [saving,setSaving]=useState(false)
+  const [view,setView]=useState('home'), [draft,setDraft]=useState(()=>read('lnt-react-draft',initialDraft)), [items,setItems]=useState([]), [returnedPlans,setReturnedPlans]=useState([]), [status,setStatus]=useState(''), [loading,setLoading]=useState(true), [saving,setSaving]=useState(false), [profileName,setProfileName]=useState('')
   useEffect(()=>localStorage.setItem('lnt-react-draft',JSON.stringify(draft)),[draft])
   const loadUserData=()=>Promise.all([listTrainings(),listOwnPlansWithMessages()]).then(([trainings,plans])=>{setItems(trainings);setReturnedPlans(plans.filter(plan=>plan.status==='Devolvido'))}).catch(error=>setStatus(`Erro ao carregar dados: ${error.message}`)).finally(()=>setLoading(false))
-  useEffect(()=>{loadUserData()},[])
-  const complete=async()=>{setSaving(true);setStatus('');try{await createPlan(draft);await loadUserData();setDraft({...initialDraft,trainings:[newTraining()]});setStatus(`${draft.trainings.length} treinamento(s) salvo(s).`);setView('plan')}catch(error){setStatus(`Não foi possível salvar: ${error.message}`)}finally{setSaving(false)}}
+  useEffect(()=>{loadUserData();supabase?.auth.getUser().then(async({data})=>{if(!data.user)return;const profile=await getCurrentProfile(data.user.id);const name=profile.full_name||data.user.user_metadata?.full_name||'';setProfileName(name);if(name)setDraft(current=>current.manager?.trim()?current:{...current,manager:name})}).catch(error=>setStatus(`Não foi possível carregar o perfil: ${error.message}`))},[])
+  const complete=async()=>{setSaving(true);setStatus('');try{await createPlan(draft);await loadUserData();setDraft({...initialDraft,manager:profileName||draft.manager,trainings:[newTraining()]});setStatus(`${draft.trainings.length} treinamento(s) salvo(s).`);setView('plan')}catch(error){setStatus(`Não foi possível salvar: ${error.message}`)}finally{setSaving(false)}}
   const finalize=async()=>{try{const count=await submitPlansForReview();await loadUserData();setStatus(`${count} LNT${count===1?'':'s'} enviada${count===1?'':'s'} para revisão.`)}catch(error){setStatus(`Não foi possível enviar: ${error.message}`)}}
   const reply=async(planId,message)=>{try{await sendReviewMessage(planId,message);await loadUserData();setStatus('Mensagem enviada para o administrador.')}catch(error){setStatus(`Não foi possível enviar: ${error.message}`)}}
   const revise=plan=>{setDraft({manager:plan.manager,role:plan.manager_role,area:plan.area,section:plan.section||'',headcount:String(plan.headcount),trainings:(plan.trainings||[]).map(training=>({...training,id:crypto.randomUUID()})),confirmed:false});setView('form');window.scrollTo({top:0,behavior:'smooth'});setStatus('Dados carregados para correção. Ao concluir, será criada uma nova versão da LNT.')}
