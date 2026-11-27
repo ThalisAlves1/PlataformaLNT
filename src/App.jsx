@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { approvePlan, createPlan, getCurrentProfile, isSupabaseConfigured, listOwnPlansWithMessages, listPlansForReview, listTrainings, returnPlanForRevision, sendReviewMessage, submitPlansForReview, supabase } from './lib/supabase'
+import { approvePlan, createPlan, getCurrentProfile, isSupabaseConfigured, listOwnPlansWithMessages, listPlansForReview, listTrainings, resubmitCorrectedTraining, returnPlanForRevision, returnTrainingForRevision, sendReviewMessage, submitPlansForReview, supabase } from './lib/supabase'
 import TrainingReviewList from './components/TrainingReviewList'
 
 const quarters = ['1º trimestre', '2º trimestre', '3º trimestre', '4º trimestre']
@@ -125,7 +125,7 @@ function ManagerStep({ draft, update }) {
   </div>
 }
 
-function TrainingCard({ training, index, update, duplicate, remove, removable }) {
+function TrainingCard({ training, index, update, duplicate, remove, removable, single = false }) {
   const set = (key, value) => update(training.id, key, value)
   const setScheduledDate = value => {
     set('scheduled_date', value)
@@ -134,7 +134,7 @@ function TrainingCard({ training, index, update, duplicate, remove, removable })
     if (month >= 1 && month <= 12) set('quarter', quarters[Math.floor((month - 1) / 3)])
   }
   return <article className="trainingCard">
-    <header><strong>Treinamento {index + 1}</strong><div><button type="button" className="smallButton" onClick={() => duplicate(training.id)}>Duplicar</button><button type="button" className="smallButton danger" onClick={() => remove(training.id)} disabled={!removable}>Remover</button></div></header>
+    <header><strong>Treinamento {index + 1}</strong>{!single && <div><button type="button" className="smallButton" onClick={() => duplicate(training.id)}>Duplicar</button><button type="button" className="smallButton danger" onClick={() => remove(training.id)} disabled={!removable}>Remover</button></div>}</header>
     <fieldset className="onaBlock"><legend>1. Por que treinar?</legend><div className="trainingGrid">
       <label className="span2"><QuestionHelp title="Tema do treinamento *" example="Identificação segura do paciente">Dê um nome claro e direto ao treinamento que será realizado.</QuestionHelp><input value={training.topic||''} onChange={e=>set('topic',e.target.value)} placeholder="Ex.: Identificação segura do paciente" required/></label>
       <label className="span2"><QuestionHelp title="Necessidade observada *" example="Falhas recorrentes na conferência dos dois identificadores.">Descreva a situação real, problema ou oportunidade que motivou o treinamento.</QuestionHelp><textarea value={training.need||''} onChange={e=>set('need',e.target.value)} placeholder="Descreva o problema ou oportunidade identificada" required/></label>
@@ -154,7 +154,7 @@ function TrainingCard({ training, index, update, duplicate, remove, removable })
     <fieldset className="onaBlock"><legend>3. Quem participará?</legend><div className="trainingGrid">
       <label className="span2"><QuestionHelp title="Público / cargos *" example="Enfermeiros e técnicos de enfermagem">Informe quais cargos, funções ou equipes precisam participar.</QuestionHelp><input value={training.audience||''} onChange={e=>set('audience',e.target.value)} placeholder="Ex.: enfermeiros e técnicos de enfermagem" required/></label>
       <label><QuestionHelp title="Quantidade planejada *" example="30">Informe quantas pessoas deverão ser treinadas.</QuestionHelp><input type="number" min="1" value={training.target_count||''} onChange={e=>set('target_count',e.target.value)}/></label>
-      <label><QuestionHelp title="Meta de cobertura (%) *" example="90%">Defina qual percentual do público planejado deve concluir o treinamento.</QuestionHelp><input type="number" min="1" max="100" value={training.coverage_target||''} onChange={e=>set('coverage_target',e.target.value)} required/></label>
+      <label><QuestionHelp title="Meta de cobertura (%) *" example="90%">Defina qual percentual do público planejado deve concluir o treinamento.</QuestionHelp><input type="number" min="1" max="100" step="0.01" value={training.coverage_target||''} onChange={e=>set('coverage_target',e.target.value)} required/></label>
       <label><QuestionHelp title="Treinamento obrigatório?" example="Sim">Marque “Sim” quando houver exigência legal, normativa, institucional ou risco que torne a participação obrigatória.</QuestionHelp><select value={training.mandatory||'Sim'} onChange={e=>set('mandatory',e.target.value)}><option>Sim</option><option>Não</option></select></label>
     </div></fieldset>
     <fieldset className="onaBlock"><legend>4. Quando e como?</legend><div className="trainingGrid">
@@ -179,6 +179,8 @@ function ReviewStep({ draft, update }) {
     <label className="confirm"><input type="checkbox" checked={draft.confirmed} onChange={e => update('confirmed',e.target.checked)} /><span><b>Confirmo o planejamento anual</b><small>Os treinamentos representam as necessidades da minha área para 2027.</small></span></label></>
 }
 
+const isTrainingIncomplete = t => !t.topic?.trim() || !t.need?.trim() || !t.need_source || !t.process_name?.trim() || !t.risk_description?.trim() || !t.objective?.trim() || !t.indicator_name?.trim() || !t.target_value?.trim() || !t.audience?.trim() || !t.coverage_target || !t.duration_hours
+
 function Wizard({ draft, setDraft, onComplete }) {
   const [step,setStep] = useState(0), [error,setError] = useState('')
   const titleRef = useRef(null)
@@ -186,7 +188,7 @@ function Wizard({ draft, setDraft, onComplete }) {
   const update = (key,value) => setDraft(d => ({...d,[key]:value}))
   const valid = () => {
     if(step===0 && (!draft.manager.trim() || !draft.role.trim() || !draft.area.trim() || !(draft.section||'').trim() || Number(draft.headcount)<=0)) return 'Preencha todos os dados da área.'
-    if(step===1 && draft.trainings.some(t => !t.topic?.trim() || !t.need?.trim() || !t.need_source || !t.process_name?.trim() || !t.risk_description?.trim() || !t.objective?.trim() || !t.indicator_name?.trim() || !t.target_value?.trim() || !t.audience?.trim() || !t.coverage_target || !t.duration_hours)) return 'Complete os campos obrigatórios dos quatro blocos de cada treinamento.'
+    if (step === 1 && draft.trainings.some(isTrainingIncomplete)) return 'Complete os campos obrigatórios dos quatro blocos de cada treinamento.'
     if(step===2 && !draft.confirmed) return 'Confirme o planejamento antes de enviar.'
     return ''
   }
@@ -225,14 +227,58 @@ function UserPortal({ onLogout }) {
 function FeedbackPanel({ plans, onReply, onRevise }) {
   const [messages,setMessages]=useState({})
   if(!plans.length)return null
-  return <section className="feedbackCenter" aria-labelledby="feedback-title"><header><div><p className="kicker">Devolutivas da Educação Continuada</p><h2 id="feedback-title">LNTs que precisam de ajustes</h2></div><span>{plans.length} pendente{plans.length===1?'':'s'}</span></header>{plans.map(plan=><article key={plan.id}><div className="feedbackPlanTitle"><div><b>{plan.area}</b><small>{plan.section||'Seção não informada'} · {plan.protocol}</small></div><button type="button" onClick={()=>onRevise(plan)}>Corrigir esta LNT</button></div><div className="feedbackChat">{(plan.review_messages||[]).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).map(item=><div className={`chatMessage ${item.profiles?.role==='admin'?'admin':'user'}`} key={item.id}><b>{item.profiles?.full_name||'Usuário'}</b><p>{item.message}</p><time>{new Date(item.created_at).toLocaleString('pt-BR')}</time></div>)}</div><form onSubmit={async event=>{event.preventDefault();const text=(messages[plan.id]||'').trim();if(!text)return;await onReply(plan.id,text);setMessages(current=>({...current,[plan.id]:''}))}}><label><span>Responder à devolutiva</span><textarea value={messages[plan.id]||''} onChange={event=>setMessages(current=>({...current,[plan.id]:event.target.value}))} maxLength="2000" placeholder="Escreva sua dúvida ou informe o que será corrigido"/></label><button className="primary">Enviar mensagem</button></form></article>)}</section>
+  return <section className="feedbackCenter" aria-labelledby="feedback-title"><header><div><p className="kicker">Devolutivas da Educação Continuada</p><h2 id="feedback-title">LNTs que precisam de ajustes</h2></div><span>{plans.length} pendente{plans.length===1?'':'s'}</span></header>{plans.map(plan=><article key={plan.id}><div className="feedbackPlanTitle"><div><b>{plan.area}</b><small>{plan.section||'Seção não informada'} · {plan.protocol}</small>{plan.returned_training_id != null && <small>Treinamento para corrigir: {plan.trainings?.find(training => training.id === plan.returned_training_id)?.topic || 'Consulte a devolutiva abaixo'}</small>}</div><button type="button" onClick={()=>onRevise(plan)}>{plan.returned_training_id != null ? 'Corrigir treinamento' : 'Corrigir esta LNT'}</button></div><div className="feedbackChat">{[...(plan.review_messages||[])].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).map(item=><div className={`chatMessage ${item.profiles?.role==='admin'?'admin':'user'}`} key={item.id}><b>{item.profiles?.full_name||'Usuário'}</b>{item.returned_training_topic && <small>Treinamento: {item.returned_training_topic}</small>}<p>{item.message}</p><time>{new Date(item.created_at).toLocaleString('pt-BR')}</time></div>)}</div><form onSubmit={async event=>{event.preventDefault();const text=(messages[plan.id]||'').trim();if(!text)return;await onReply(plan.id,text);setMessages(current=>({...current,[plan.id]:''}))}}><label><span>Responder à devolutiva</span><textarea value={messages[plan.id]||''} onChange={event=>setMessages(current=>({...current,[plan.id]:event.target.value}))} maxLength="2000" placeholder="Escreva sua dúvida ou informe o que será corrigido"/></label><button className="primary">Enviar mensagem</button></form></article>)}</section>
 }
 
 function SavingTrainingPage() {
   return <div className="savingPage" role="status" aria-live="assertive" aria-label="Salvando treinamentos"><div className="savingCard"><div className="saveHand" aria-hidden="true"><span className="saveFinger"/><span className="saveFinger"/><span className="saveFinger"/><span className="saveFinger"/><span className="savePalm"/><span className="saveThumb"/></div><h2>Organizando seu planejamento</h2><p>Estamos registrando os treinamentos da sua equipe. Só um instante.</p><div className="savingDots" aria-hidden="true"><i/><i/><i/></div></div></div>
 }
 
+function TrainingCorrectionEditor({ revision, onChange, onSubmit, onCancel }) {
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
+  const title = useRef(null)
+
+  useEffect(() => { title.current?.focus() }, [])
+
+  const submit = async event => {
+    event.preventDefault()
+    if (sending) return
+    if (isTrainingIncomplete(revision.training)) {
+      setError('Complete os campos obrigatórios do treinamento antes de reenviar.')
+      return
+    }
+    setSending(true)
+    setError('')
+    try {
+      await onSubmit(revision)
+    } catch (failure) {
+      setError(failure.message)
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return <section className="trainingCorrection">
+    <p className="kicker">Correção solicitada · {revision.protocol}</p>
+    <h1 ref={title} tabIndex="-1">Corrigir treinamento</h1>
+    <div className="returnComposer trainingCorrectionReason">
+      <strong>Devolutiva da Educação Continuada</strong>
+      <p>{revision.reason}</p>
+    </div>
+    <form onSubmit={submit}>
+      <TrainingCard training={revision.training} index={revision.index} update={onChange} single />
+      {error && <p className="error" role="alert">{error}</p>}
+      <div className="actions">
+        <button type="button" className="back" onClick={onCancel} disabled={sending}>Cancelar correção</button>
+        <button type="submit" className="primary" disabled={sending}>{sending ? 'Reenviando…' : 'Reenviar LNT para revisão'}</button>
+      </div>
+    </form>
+  </section>
+}
+
 function UserPortalV2({ onLogout }) {
+  const [trainingRevision, setTrainingRevision] = useState(null)
   const viewFromUrl=()=>({formulario:'form',plano:'plan'}[new URLSearchParams(window.location.search).get('tela')]||'home')
   const [view,setView]=useState(viewFromUrl), [draft,setDraft]=useState(()=>read('lnt-react-draft',initialDraft)), [items,setItems]=useState([]), [returnedPlans,setReturnedPlans]=useState([]), [status,setStatus]=useState(''), [loading,setLoading]=useState(true), [saving,setSaving]=useState(false), [profileName,setProfileName]=useState('')
   const navigate=next=>{const url=new URL(window.location.href);const route={form:'formulario',plan:'plano'}[next];if(route)url.searchParams.set('tela',route);else url.searchParams.delete('tela');window.history.pushState({portalView:next},'',`${url.pathname}${url.search}${url.hash}`);setView(next);window.scrollTo({top:0,behavior:'smooth'})}
@@ -243,8 +289,57 @@ function UserPortalV2({ onLogout }) {
   const complete=async()=>{setSaving(true);setStatus('');try{await createPlan(draft);await loadUserData();setDraft({...initialDraft,manager:profileName||draft.manager,trainings:[newTraining()]});setStatus(`${draft.trainings.length} treinamento(s) salvo(s).`);navigate('plan')}catch(error){setStatus(`Não foi possível salvar: ${error.message}`)}finally{setSaving(false)}}
   const finalize=async()=>{try{const count=await submitPlansForReview();await loadUserData();setStatus(`${count} LNT${count===1?'':'s'} enviada${count===1?'':'s'} para revisão.`)}catch(error){setStatus(`Não foi possível enviar: ${error.message}`)}}
   const reply=async(planId,message)=>{try{await sendReviewMessage(planId,message);await loadUserData();setStatus('Mensagem enviada para o administrador.')}catch(error){setStatus(`Não foi possível enviar: ${error.message}`)}}
-  const revise=plan=>{setDraft({manager:plan.manager,role:plan.manager_role,area:plan.area,section:plan.section||'',headcount:String(plan.headcount),trainings:(plan.trainings||[]).map(training=>({...training,id:crypto.randomUUID()})),confirmed:false});navigate('form');setStatus('Dados carregados para correção. Ao concluir, será criada uma nova versão da LNT.')}
-  return <>{saving&&<SavingTrainingPage/>}<div className="hospitalBar" aria-hidden="true"/><a className="skip" href="#main">Ir para o conteúdo</a><div className="shell"><Header view={view} setView={navigate} onLogout={onLogout}/>{!loading&&<FeedbackPanel plans={returnedPlans} onReply={reply} onRevise={revise}/>}<main id="main">{loading?<p className="loadingState">Carregando dados...</p>:<>{view==='home'&&<Home start={()=>navigate('form')}/>} {view==='form'&&<Wizard draft={draft} setDraft={setDraft} onComplete={complete}/>} {view==='plan'&&<Plan items={items} finalize={finalize} addMore={()=>navigate('form')} clear={()=>setItems([])}/>}</>}</main></div>{status&&<div className="status" role="status" aria-live="polite">{status}</div>}</>
+  const revise = plan => {
+    if (plan.returned_training_id == null) {
+      setTrainingRevision(null)
+      setDraft({manager:plan.manager,role:plan.manager_role,area:plan.area,section:plan.section||'',headcount:String(plan.headcount),trainings:(plan.trainings||[]).map(training=>({...training,id:crypto.randomUUID()})),confirmed:false});navigate('form');setStatus('Dados carregados para correção. Ao concluir, será criada uma nova versão da LNT.')
+      return
+    }
+
+    const index = (plan.trainings || []).findIndex(training => training.id === plan.returned_training_id)
+    if (index < 0) {
+      setStatus('O treinamento devolvido não está disponível. Atualize a página.')
+      return
+    }
+    const training = plan.trainings[index]
+    const request = (plan.review_messages || []).reduce((last, message) =>
+      message.returned_training_id === training.id && (!last || message.id > last.id) ? message : last, null)
+
+    setTrainingRevision({
+      planId: plan.id,
+      protocol: plan.protocol,
+      reviewedAt: plan.reviewed_at,
+      index,
+      reason: request?.message || 'Consulte o histórico de devolutivas da LNT.',
+      training: {
+        ...training,
+        risk_level: training.risk_level || riskLevels[1],
+        competency_type: training.competency_type || competencyTypes[0],
+        mandatory: training.mandatory ? 'Sim' : 'Não',
+      },
+    })
+    setStatus('')
+    navigate('form')
+  }
+
+  const updateRevisionTraining = (id, field, value) => {
+    setTrainingRevision(current => current?.training.id === id
+      ? { ...current, training: { ...current.training, [field]: value } }
+      : current)
+  }
+
+  const sendCorrection = async ({ planId, reviewedAt, training }) => {
+    await resubmitCorrectedTraining(planId, reviewedAt, training)
+    setTrainingRevision(null)
+    navigate('plan')
+    await loadUserData()
+    setStatus('Treinamento corrigido. A LNT foi reenviada para revisão.')
+  }
+  return <>{saving&&<SavingTrainingPage/>}<div className="hospitalBar" aria-hidden="true"/><a className="skip" href="#main">Ir para o conteúdo</a><div className="shell"><Header view={view} setView={navigate} onLogout={onLogout}/>{!loading&&!(view==='form'&&trainingRevision)&&<FeedbackPanel plans={returnedPlans} onReply={reply} onRevise={revise}/>}<main id="main">{loading?<p className="loadingState">Carregando dados...</p>:<>{view==='home'&&<Home start={()=>navigate('form')}/>} {view==='form'&&(trainingRevision
+    ? <TrainingCorrectionEditor key={trainingRevision.reviewedAt} revision={trainingRevision}
+        onChange={updateRevisionTraining} onSubmit={sendCorrection}
+        onCancel={()=>{setTrainingRevision(null);navigate('home')}} />
+    : <Wizard draft={draft} setDraft={setDraft} onComplete={complete}/>)} {view==='plan'&&<Plan items={items} finalize={finalize} addMore={()=>navigate('form')} clear={()=>setItems([])}/>}</>}</main></div>{status&&<div className="status" role="status" aria-live="polite">{status}</div>}</>
 }
 
 function Login({ onLogin, onSignUp, configError }) {
@@ -293,6 +388,14 @@ function AdminPortalV2({ onLogout }) {
   const [priorityFilter,setPriorityFilter]=useState('')
   const [returnReasons,setReturnReasons]=useState({})
   const seenPending=useRef(new Set())
+
+  const requestTrainingCorrection = async (plan, training, reason) => {
+    await returnTrainingForRevision(plan.id, training.id, reason)
+    setError('')
+    setNotice('Treinamento devolvido ao gestor para correção.')
+    setOpenPlan(null)
+    await load()
+  }
 
   const load=()=>listPlansForReview().then(data=>{setPlans(data);return data}).catch(value=>{setError(value.message);return null}).finally(()=>setLoading(false))
 
@@ -352,17 +455,21 @@ function AdminPortalV2({ onLogout }) {
                 <span><small>Seção</small><b>{plan.section || 'Não informada'}</b></span>
                 <span><small>Quantidade de colaboradores</small><b>{plan.headcount ?? 'Não informado'}</b></span>
               </div>
-              <TrainingReviewList trainings={plan.trainings} />
+              <TrainingReviewList trainings={plan.trainings} returnedTrainingId={plan.returned_training_id}
+                reviewMessages={plan.review_messages || []}
+                onReturn={plan.status === 'Aguardando revisão'
+                  ? (training, reason) => requestTrainingCorrection(plan, training, reason)
+                  : undefined} />
               {plan.status === 'Aguardando revisão' && <div className="returnComposer">
                 <label>
-                  <span>Motivo da devolução <small>(obrigatório)</small></span>
+                  <span>Motivo da devolução da LNT inteira <small>(obrigatório)</small></span>
                   <textarea value={returnReasons[plan.id] || ''} onChange={event => setReturnReasons(current => ({ ...current, [plan.id]: event.target.value }))} maxLength="2000" placeholder="Explique claramente o que o gestor precisa corrigir" />
                 </label>
               </div>}
               <div className="approvalActions">
                 <button type="button" className="pdfButton" onClick={() => downloadPdf(plan)}>Baixar PDF</button>
                 {plan.status === 'Aguardando revisão' && <div className="decisionButtons">
-                  <button className="returnButton" onClick={() => returnForRevision(plan)}>Devolver para correção</button>
+                  <button className="returnButton" onClick={() => returnForRevision(plan)}>Devolver LNT inteira</button>
                   <button className="approveButton" onClick={() => approve(plan)}>Aprovar LNT ✓</button>
                 </div>}
               </div>

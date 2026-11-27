@@ -20,11 +20,40 @@ export async function listTrainings() {
   return data.map(row => ({ ...row, manager: row.plans.manager, area: row.plans.area, section: row.plans.section, status: row.plans.status, planId: row.plans.protocol, submittedAt: row.plans.submitted_at, userId: row.plans.user_id }))
 }
 
+const trainingToRow = training => ({
+  topic: training.topic,
+  need: training.need,
+  need_source: training.need_source,
+  process_name: training.process_name,
+  risk_description: training.risk_description,
+  risk_level: training.risk_level,
+  objective: training.objective,
+  competency_type: training.competency_type,
+  indicator_name: training.indicator_name,
+  baseline_value: training.baseline_value || null,
+  target_value: training.target_value,
+  audience: training.audience,
+  target_count: training.target_count ? Number(training.target_count) : null,
+  coverage_target: Number(training.coverage_target),
+  mandatory: training.mandatory === 'Sim',
+  scheduled_date: training.scheduled_date || null,
+  duration_hours: Number(training.duration_hours),
+  responsible: training.responsible,
+  quarter: training.quarter,
+  priority: training.priority,
+  frequency: training.frequency,
+  modality: training.modality || 'Presencial',
+  evidence_method: training.evidence_method,
+  assessment_method: training.assessment_method,
+  effectiveness_method: training.effectiveness_method,
+  effectiveness_days: Number(training.effectiveness_days),
+})
+
 export async function createPlan(draft) {
   const { data: { user } } = await supabase.auth.getUser()
   const { data: plan, error: planError } = await supabase.from('plans').insert({ user_id: user.id, manager: draft.manager, manager_role: draft.role, area: draft.area, section: draft.section, headcount: Number(draft.headcount), status: 'Em elaboração' }).select('id').single()
   if (planError) throw planError
-  const rows = draft.trainings.map(training => ({ plan_id: plan.id, topic: training.topic, need: training.need, need_source: training.need_source, process_name: training.process_name, risk_description: training.risk_description, risk_level: training.risk_level, objective: training.objective, competency_type: training.competency_type, indicator_name: training.indicator_name, baseline_value: training.baseline_value || null, target_value: training.target_value, audience: training.audience, target_count: training.target_count ? Number(training.target_count) : null, coverage_target: Number(training.coverage_target), mandatory: training.mandatory === 'Sim', scheduled_date: training.scheduled_date || null, duration_hours: Number(training.duration_hours), responsible: training.responsible, quarter: training.quarter, priority: training.priority, frequency: training.frequency, modality: training.modality || 'Presencial', evidence_method: training.evidence_method, assessment_method: training.assessment_method, effectiveness_method: training.effectiveness_method, effectiveness_days: Number(training.effectiveness_days) }))
+  const rows = draft.trainings.map(training => ({ plan_id: plan.id, ...trainingToRow(training) }))
   const { data, error } = await supabase.from('trainings').insert(rows).select()
   if (error) throw error
   return data
@@ -52,6 +81,25 @@ export async function returnPlanForRevision(planId, message) {
   const reason = message.trim()
   if (reason.length < 10) throw new Error('Informe uma justificativa com pelo menos 10 caracteres.')
   const { error } = await supabase.rpc('return_plan_for_revision', { target_plan_id: planId, return_message: reason })
+  if (error) throw error
+}
+
+export async function returnTrainingForRevision(planId, trainingId, message) {
+  const { error } = await supabase.rpc('return_training_for_revision', {
+    target_plan_id: planId,
+    target_training_id: trainingId,
+    return_message: message.trim(),
+  })
+  if (error) throw error
+}
+
+export async function resubmitCorrectedTraining(planId, reviewedAt, training) {
+  const { error } = await supabase.rpc('resubmit_corrected_training', {
+    target_plan_id: planId,
+    target_training_id: training.id,
+    expected_reviewed_at: reviewedAt,
+    training_values: trainingToRow(training),
+  })
   if (error) throw error
 }
 

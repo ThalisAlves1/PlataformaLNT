@@ -17,6 +17,7 @@ import './admin-notifications.css'
 import './admin-v2.css'
 import './notification-bell.css'
 import './lnt-feedback.css'
+import './training-revision.css'
 import './saving-page.css'
 import './ona-training-form.css'
 
