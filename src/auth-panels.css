@@ -6,5 +6,4 @@
 
 /* Mascote da tela de autenticação */
 .authMascot{display:block;width:auto;height:190px;max-width:75%;object-fit:contain;filter:drop-shadow(0 14px 16px rgba(0,52,58,.24));margin-bottom:4px}.authMascotMobile{display:none}.authOverlayPanel p{margin:14px 0 24px}
-.authBrand{max-width:min(620px,calc(100% - 48px))}.authBrand .brandLogo{width:118px;height:66px}.authBrand>span{line-height:1.18;max-width:390px}
 @media(max-width:720px){.authPage{padding-top:112px}.authMascotMobile{display:block;position:absolute;top:12px;right:22px;width:auto;height:86px;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,92,103,.16))}}

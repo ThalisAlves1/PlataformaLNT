@@ -13,4 +13,3 @@ html{min-width:320px;overflow-x:hidden}body{width:100%;overflow-x:hidden}.shell{
 
 @media(hover:none){.animatedNavButton:hover{transform:none;box-shadow:none}.sectorGrid>button:hover{transform:none;box-shadow:none}.primary,.approveButton,.reviewButton,.authAction{min-height:44px}}
 @media(max-width:700px){.authFormContainer{max-width:100%}.authFormContainer form{width:100%;max-width:100%}.roleSwitch.compact{display:flex!important;max-width:100%;min-width:0}.roleSwitch.compact button{flex:1 1 0!important;width:0!important;max-width:none;justify-content:center;overflow:hidden}.roleSwitch.compact b{font-size:10px;white-space:nowrap}}
-@media(max-width:700px){.brandLogo{width:78px;height:44px}.brand>span{font-size:13px;line-height:1.2}.authBrand .brandLogo{width:76px;height:43px}.authBrand>span{font-size:12px;max-width:210px}}
