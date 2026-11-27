@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { approvePlan, createPlan, getCurrentProfile, isSupabaseConfigured, listOwnPlansWithMessages, listPlansForReview, listTrainings, returnPlanForRevision, sendReviewMessage, submitPlansForReview, supabase } from './lib/supabase'
+import TrainingReviewList from './components/TrainingReviewList'
 
 const quarters = ['1º trimestre', '2º trimestre', '3º trimestre', '4º trimestre']
 const priorities = ['Alta', 'Média', 'Programada']
@@ -322,7 +323,53 @@ function AdminPortalV2({ onLogout }) {
       <section className="adminFiltersV2" aria-label="Filtros da fila"><label className="adminSearch"><span>Buscar</span><input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Gestor, protocolo, setor ou tema"/></label><label><span>Setor</span><select value={areaFilter} onChange={event=>setAreaFilter(event.target.value)}><option value="">Todos</option>{areas.map(area=><option key={area}>{area}</option>)}</select></label><label><span>Status</span><select value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}><option value="">Todos</option><option>Aguardando revisão</option><option>Devolvido</option><option>Aprovado</option><option>Em elaboração</option></select></label><label><span>Prioridade</span><select value={priorityFilter} onChange={event=>setPriorityFilter(event.target.value)}><option value="">Todas</option>{priorities.map(priority=><option key={priority}>{priority}</option>)}</select></label><button type="button" onClick={()=>{setQuery('');setAreaFilter('');setStatusFilter('Aguardando revisão');setPriorityFilter('')}}>Limpar filtros</button></section>
       <section className="coverageStrip"><div><b>{areas.length} de {sectors.length} setores</b><span>já possuem LNT cadastrada</span></div><div className="coverageTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={coverage}><i style={{width:`${coverage}%`}}/></div></section>
       <AdminConversations plans={plans.filter(plan=>plan.status==='Devolvido')} onSend={replyToManager}/>
-      <section className="reviewQueue adminQueueV2"><div className="queueTitle"><h2>Fila de trabalho</h2><p>{filtered.length} resultado{filtered.length===1?'':'s'} · ordenados do mais recente</p></div>{loading?<p className="loadingState">Carregando LNTs...</p>:filtered.length?filtered.map(plan=>{const age=Math.max(0,Math.floor((Date.now()-new Date(plan.submitted_at||plan.created_at).getTime())/86400000));return <article className="reviewPlan" key={plan.id}><div className="reviewPlanSummary"><div><span className={`workStatus ${plan.status==='Aprovado'?'approved':plan.status==='Devolvido'?'returned':'pending'}`}>{plan.status}</span><h3>{plan.area}</h3><p>{plan.section||'Seção não informada'} · {plan.profiles?.full_name||plan.manager}</p><small>Protocolo {plan.protocol||'em geração'} · {plan.trainings?.length||0} treinamentos {plan.status==='Aguardando revisão'&&`· há ${age} dia${age===1?'':'s'}`}</small></div><button className="reviewButton" onClick={()=>setOpenPlan(openPlan===plan.id?null:plan.id)}>{openPlan===plan.id?'Fechar':'Analisar LNT'}</button></div>{openPlan===plan.id&&<div className="reviewDetails"><div className="managerDetails"><span><small>Gestor</small><b>{plan.manager}</b></span><span><small>Cargo</small><b>{plan.manager_role}</b></span><span><small>Setor</small><b>{plan.area}</b></span><span><small>Seção</small><b>{plan.section||'Não informada'}</b></span></div>{(plan.trainings||[]).map(training=><div className="reviewTraining" key={training.id}><div><small>Tema</small><b>{training.topic}</b><p>{training.need}</p></div><span><small>Público</small>{training.audience}</span><span><small>Período</small>{training.quarter}</span><span><small>Modalidade</small>{training.modality}</span><span><small>Prioridade</small>{training.priority}</span></div>)}{plan.status==='Aguardando revisão'&&<div className="returnComposer"><label><span>Motivo da devolução <small>(obrigatório)</small></span><textarea value={returnReasons[plan.id]||''} onChange={event=>setReturnReasons(current=>({...current,[plan.id]:event.target.value}))} maxLength="2000" placeholder="Explique claramente o que o gestor precisa corrigir"/></label></div>}<div className="approvalActions"><button type="button" className="pdfButton" onClick={()=>downloadPdf(plan)}>Baixar PDF</button>{plan.status==='Aguardando revisão'&&<div className="decisionButtons"><button className="returnButton" onClick={()=>returnForRevision(plan)}>Devolver para correção</button><button className="approveButton" onClick={()=>approve(plan)}>Aprovar LNT ✓</button></div>}</div></div>}</article>}):<div className="emptyState"><b>Nenhuma LNT encontrada</b><span>Ajuste os filtros ou aguarde novos envios.</span></div>}</section>
+      <section className="reviewQueue adminQueueV2">
+        <div className="queueTitle">
+          <h2>Fila de trabalho</h2>
+          <p>{filtered.length} resultado{filtered.length===1?'':'s'} · ordenados do mais recente</p>
+        </div>
+        {loading ? <p className="loadingState">Carregando LNTs...</p> : filtered.length ? filtered.map(plan => {
+          const age = Math.max(0, Math.floor((Date.now() - new Date(plan.submitted_at || plan.created_at).getTime()) / 86400000))
+          const isOpen = openPlan === plan.id
+          const statusClass = plan.status === 'Aprovado' ? 'approved' : plan.status === 'Devolvido' ? 'returned' : 'pending'
+          return <article className="reviewPlan" key={plan.id}>
+            <div className="reviewPlanSummary">
+              <div>
+                <span className={'workStatus ' + statusClass}>{plan.status}</span>
+                <h3>{plan.area}</h3>
+                <p>{plan.section || 'Seção não informada'} · {plan.profiles?.full_name || plan.manager}</p>
+                <small>Protocolo {plan.protocol || 'em geração'} · {plan.trainings?.length || 0} treinamentos {plan.status === 'Aguardando revisão' && <>· há {age} dia{age === 1 ? '' : 's'}</>}</small>
+              </div>
+              <button type="button" className="reviewButton" aria-expanded={isOpen} onClick={() => setOpenPlan(isOpen ? null : plan.id)}>
+                {isOpen ? 'Fechar' : 'Analisar LNT'}
+              </button>
+            </div>
+            {isOpen && <div className="reviewDetails">
+              <div className="managerDetails reviewManagerFields">
+                <span><small>Gestor</small><b>{plan.manager}</b></span>
+                <span><small>Cargo</small><b>{plan.manager_role}</b></span>
+                <span><small>Setor</small><b>{plan.area}</b></span>
+                <span><small>Seção</small><b>{plan.section || 'Não informada'}</b></span>
+                <span><small>Quantidade de colaboradores</small><b>{plan.headcount ?? 'Não informado'}</b></span>
+              </div>
+              <TrainingReviewList trainings={plan.trainings} />
+              {plan.status === 'Aguardando revisão' && <div className="returnComposer">
+                <label>
+                  <span>Motivo da devolução <small>(obrigatório)</small></span>
+                  <textarea value={returnReasons[plan.id] || ''} onChange={event => setReturnReasons(current => ({ ...current, [plan.id]: event.target.value }))} maxLength="2000" placeholder="Explique claramente o que o gestor precisa corrigir" />
+                </label>
+              </div>}
+              <div className="approvalActions">
+                <button type="button" className="pdfButton" onClick={() => downloadPdf(plan)}>Baixar PDF</button>
+                {plan.status === 'Aguardando revisão' && <div className="decisionButtons">
+                  <button className="returnButton" onClick={() => returnForRevision(plan)}>Devolver para correção</button>
+                  <button className="approveButton" onClick={() => approve(plan)}>Aprovar LNT ✓</button>
+                </div>}
+              </div>
+            </div>}
+          </article>
+        }) : <div className="emptyState"><b>Nenhuma LNT encontrada</b><span>Ajuste os filtros ou aguarde novos envios.</span></div>}
+      </section>
     </main></div></>
 }
 

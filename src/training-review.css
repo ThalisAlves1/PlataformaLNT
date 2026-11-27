@@ -1,0 +1,156 @@
+.adminDashboardV2 .managerDetails.reviewManagerFields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+}
+
+.reviewManagerFields span {
+  overflow-wrap: anywhere;
+}
+
+.trainingReviewList {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.trainingReviewList h4 {
+  margin: 0 0 2px;
+  font-size: 17px;
+}
+
+.trainingReviewList > p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.trainingDisclosure {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.trainingDisclosure[open] {
+  border-color: #72bfc5;
+}
+
+.trainingDisclosureSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 54px;
+  padding: 13px 16px;
+  border-radius: 13px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.trainingDisclosureSummary::-webkit-details-marker {
+  display: none;
+}
+
+.trainingDisclosureSummary:hover,
+.trainingDisclosure[open] > summary {
+  background: #eaf8f9;
+}
+
+.trainingDisclosure[open] > summary {
+  border-radius: 13px 13px 0 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.trainingDisclosureSummary:focus-visible {
+  outline-offset: -3px;
+}
+
+.trainingDisclosureSummary strong,
+.trainingDisclosureSummary small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.trainingDisclosureSummary small {
+  margin-top: 4px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.trainingDisclosureChevron {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  margin: 0 3px;
+  border: solid var(--cyan-dark);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.trainingDisclosure[open] .trainingDisclosureChevron {
+  transform: rotate(225deg);
+}
+
+.trainingReviewGroups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px;
+}
+
+.trainingReviewGroup {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #f8fcfc;
+}
+
+.trainingReviewGroup h5 {
+  margin: 0 0 12px;
+  color: var(--cyan-dark);
+  font-size: 14px;
+}
+
+.trainingReviewGroup dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.trainingReviewFieldWide {
+  grid-column: 1 / -1;
+}
+
+.trainingReviewGroup dt {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.trainingReviewGroup dd {
+  margin: 3px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.trainingReviewGroup .trainingReviewMissing {
+  color: var(--muted);
+}
+
+@media (max-width: 850px) {
+  .trainingReviewGroups {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .trainingReviewGroups {
+    padding: 10px;
+  }
+
+  .trainingReviewGroup dl {
+    grid-template-columns: 1fr;
+  }
+}
