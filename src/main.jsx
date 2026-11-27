@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
+import AppUpdateNotice from './components/AppUpdateNotice.jsx'
 import './styles.css'
 import './auth.css'
 import './auth-panels.css'
@@ -20,7 +21,11 @@ import './lnt-feedback.css'
 import './training-revision.css'
 import './saving-page.css'
 import './ona-training-form.css'
+import './app-update.css'
 
 createRoot(document.getElementById('root')).render(
-  <StrictMode><App /></StrictMode>,
+  <StrictMode>
+    <App />
+    <AppUpdateNotice />
+  </StrictMode>,
 )

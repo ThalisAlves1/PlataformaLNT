@@ -21,7 +21,7 @@ const initialDraft = { manager: '', role: '', area: '', section: '', headcount: 
 const sectors = [
   'Administrativo', 'Almoxarifado', 'CAF', 'Comercial', 'Compras', 'Controladoria',
   'Diretoria de Ensino e Pesquisa', 'Diretoria Técnica', 'Enfermagem', 'Engenharia',
-  'Farmácia', 'Faturamento', 'Fisioterapia', 'Hotelaria', 'Odontologia', 'Radiologia',
+  'Farmácia', 'Faturamento', 'Fisioterapia', 'Hotelaria', 'NIR', 'Odontologia', 'Radiologia',
   'Recursos Humanos', 'SADT-Laboratório', 'Serviço de Nutrição e Dietética',
   'Serviço Social', 'SESMT', 'Tecnologia da Informação', 'Transporte',
 ]
