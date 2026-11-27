@@ -1,3 +1,15 @@
+.wholePlanReturn {
+  margin-top: 12px;
+}
+
+.wholePlanReturn > summary {
+  width: fit-content;
+}
+
+.wholePlanReturn form > button {
+  margin-top: 12px;
+}
+
 .trainingReturnArea {
   padding: 0 14px 14px;
 }

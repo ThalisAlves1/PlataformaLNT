@@ -460,19 +460,25 @@ function AdminPortalV2({ onLogout }) {
                 onReturn={plan.status === 'Aguardando revisão'
                   ? (training, reason) => requestTrainingCorrection(plan, training, reason)
                   : undefined} />
-              {plan.status === 'Aguardando revisão' && <div className="returnComposer">
-                <label>
-                  <span>Motivo da devolução da LNT inteira <small>(obrigatório)</small></span>
-                  <textarea value={returnReasons[plan.id] || ''} onChange={event => setReturnReasons(current => ({ ...current, [plan.id]: event.target.value }))} maxLength="2000" placeholder="Explique claramente o que o gestor precisa corrigir" />
-                </label>
-              </div>}
               <div className="approvalActions">
                 <button type="button" className="pdfButton" onClick={() => downloadPdf(plan)}>Baixar PDF</button>
-                {plan.status === 'Aguardando revisão' && <div className="decisionButtons">
-                  <button className="returnButton" onClick={() => returnForRevision(plan)}>Devolver LNT inteira</button>
-                  <button className="approveButton" onClick={() => approve(plan)}>Aprovar LNT ✓</button>
-                </div>}
+                {plan.status === 'Aguardando revisão' &&
+                  <button type="button" className="approveButton" onClick={() => approve(plan)}>Aprovar LNT ✓</button>}
               </div>
+              {plan.status === 'Aguardando revisão' && <details className="wholePlanReturn">
+                <summary className="returnButton">Devolver LNT inteira</summary>
+                <form className="returnComposer" onSubmit={event => {
+                  event.preventDefault()
+                  returnForRevision(plan)
+                }}>
+                  <label>
+                    <span>Motivo da devolução da LNT inteira</span>
+                    <textarea value={returnReasons[plan.id] || ''} onChange={event => setReturnReasons(current => ({ ...current, [plan.id]: event.target.value }))}
+                      minLength={10} maxLength={2000} required placeholder="Explique o que o gestor precisa corrigir na LNT" />
+                  </label>
+                  <button type="submit" className="returnButton">Confirmar devolução da LNT</button>
+                </form>
+              </details>}
             </div>}
           </article>
         }) : <div className="emptyState"><b>Nenhuma LNT encontrada</b><span>Ajuste os filtros ou aguarde novos envios.</span></div>}
