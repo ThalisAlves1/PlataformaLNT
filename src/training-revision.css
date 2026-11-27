@@ -1,5 +1,29 @@
-.wholePlanReturn {
-  margin-top: 12px;
+.reviewedReturnActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.reviewedReturnActions > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.reviewedReturnActions > p[role="status"] {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.reviewedReturnActions > button:disabled,
+.reviewDetails .approveButton:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.wholePlanReturn[open] {
+  flex-basis: 100%;
 }
 
 .wholePlanReturn > summary {
@@ -44,7 +68,8 @@
 }
 
 .trainingReturnNote p,
-.trainingCorrectionReason p {
+.trainingCorrectionReason p,
+.trainingPendingReason {
   margin: 6px 0 0;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -64,4 +89,12 @@
 
 .trainingCorrectionReason {
   margin: 0 0 20px;
+}
+
+.trainingCorrectionItem + .trainingCorrectionItem {
+  margin-top: 24px;
+}
+
+.trainingCorrectionReason strong {
+  overflow-wrap: anywhere;
 }

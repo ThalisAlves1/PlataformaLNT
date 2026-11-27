@@ -84,21 +84,26 @@ export async function returnPlanForRevision(planId, message) {
   if (error) throw error
 }
 
-export async function returnTrainingForRevision(planId, trainingId, message) {
-  const { error } = await supabase.rpc('return_training_for_revision', {
+export async function returnReviewedPlan(planId, submittedAt, reasons) {
+  const { error } = await supabase.rpc('return_reviewed_plan', {
     target_plan_id: planId,
-    target_training_id: trainingId,
-    return_message: message.trim(),
+    expected_submitted_at: submittedAt ?? null,
+    training_returns: Object.entries(reasons).map(([trainingId, reason]) => ({
+      training_id: trainingId,
+      reason,
+    })),
   })
   if (error) throw error
 }
 
-export async function resubmitCorrectedTraining(planId, reviewedAt, training) {
-  const { error } = await supabase.rpc('resubmit_corrected_training', {
+export async function resubmitCorrectedTrainings(planId, reviewedAt, trainings) {
+  const { error } = await supabase.rpc('resubmit_corrected_trainings', {
     target_plan_id: planId,
-    target_training_id: training.id,
     expected_reviewed_at: reviewedAt,
-    training_values: trainingToRow(training),
+    corrected_trainings: trainings.map(training => ({
+      training_id: training.id,
+      training_values: trainingToRow(training),
+    })),
   })
   if (error) throw error
 }

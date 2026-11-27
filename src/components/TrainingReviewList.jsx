@@ -10,43 +10,42 @@ function formatDate(value) {
   return value ? value.split('-').reverse().join('/') : null
 }
 
-function TrainingReturnForm({ training, onReturn }) {
+function TrainingReturnForm({ trainingId, pendingReason, onStageReturn, disabled }) {
   const [editing, setEditing] = useState(false)
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
-  const [sending, setSending] = useState(false)
   const triggerRef = useRef(null)
 
-  const cancel = () => {
+  const close = () => {
     setEditing(false)
     setError('')
     triggerRef.current?.focus()
   }
 
-  const submit = async event => {
+  const open = () => {
+    setReason(pendingReason || '')
+    setEditing(true)
+  }
+
+  const submit = event => {
     event.preventDefault()
-    if (sending) return
     const message = reason.trim()
     if (message.length < 10) {
       setError('Escreva uma justificativa com pelo menos 10 caracteres.')
       return
     }
-    setSending(true)
-    setError('')
-    try {
-      await onReturn(training, message)
-    } catch (failure) {
-      setError(failure.message)
-    } finally {
-      setSending(false)
-    }
+    onStageReturn(trainingId, message)
+    close()
   }
 
   return <div className="trainingReturnArea">
     <button type="button" className="returnButton" aria-expanded={editing} ref={triggerRef}
-      onClick={() => editing ? cancel() : setEditing(true)} disabled={sending}>
-      Devolver este treinamento
+      onClick={editing ? close : open} disabled={disabled}>
+      {pendingReason ? 'Editar devolutiva' : 'Devolver este treinamento'}
     </button>
+    {pendingReason && !editing && <p className="trainingPendingReason">
+      {pendingReason}
+    </p>}
     {editing && <form className="returnComposer trainingReturnForm" onSubmit={submit}>
       <label>
         <span>O que o gestor precisa corrigir?</span>
@@ -54,21 +53,23 @@ function TrainingReturnForm({ training, onReturn }) {
           setReason(event.target.value)
           setError('')
         }} required
-          maxLength={2000} autoFocus disabled={sending} />
+          maxLength={2000} autoFocus disabled={disabled} />
       </label>
-      <small>A LNT fica aguardando a correção deste treinamento.</small>
+      <small>O motivo será enviado ao gestor ao devolver a LNT revisada.</small>
       {error && <p className="error" role="alert">{error}</p>}
       <div>
-        <button type="button" className="back" onClick={cancel} disabled={sending}>Cancelar</button>
-        <button type="submit" className="returnButton" disabled={sending}>
-          {sending ? 'Enviando…' : 'Enviar devolutiva'}
-        </button>
+        {pendingReason && <button type="button" className="back" disabled={disabled} onClick={() => {
+          onStageReturn(trainingId, '')
+          close()
+        }}>Remover marcação</button>}
+        <button type="button" className="back" onClick={close} disabled={disabled}>Cancelar</button>
+        <button type="submit" className="returnButton" disabled={disabled}>Continuar revisão</button>
       </div>
     </form>}
   </div>
 }
 
-function TrainingReviewCard({ training, onReturn, inCorrection, lastRequest }) {
+function TrainingReviewCard({ training, onStageReturn, pendingReason, inCorrection, lastRequest, disabled }) {
   const summary = [
     training.quarter,
     training.modality,
@@ -124,6 +125,7 @@ function TrainingReviewCard({ training, onReturn, inCorrection, lastRequest }) {
         <strong>{training.topic || 'Treinamento sem tema'}</strong>
         {summary && <small>{summary}</small>}
         {inCorrection && <span className="trainingReturnBadge">Devolvido para correção</span>}
+        {pendingReason && <span className="trainingReturnBadge">Marcado para devolução</span>}
       </span>
       <span className="trainingDisclosureChevron" aria-hidden="true" />
     </summary>
@@ -145,11 +147,14 @@ function TrainingReviewCard({ training, onReturn, inCorrection, lastRequest }) {
       <strong>Última solicitação de correção</strong>
       <p>{lastRequest.message}</p>
     </div>}
-    {onReturn && <TrainingReturnForm training={training} onReturn={onReturn} />}
+    {onStageReturn && <TrainingReturnForm trainingId={training.id} pendingReason={pendingReason}
+      onStageReturn={onStageReturn} disabled={disabled} />}
   </details>
 }
 
-export default function TrainingReviewList({ trainings, onReturn, returnedTrainingId, reviewMessages = [] }) {
+export default function TrainingReviewList({
+  trainings, onStageReturn, pendingReasons, returnedTrainingIds, reviewMessages = [], disabled,
+}) {
   const lastRequests = new Map()
   for (const message of reviewMessages) {
     if (message.returned_training_id == null) continue
@@ -160,7 +165,8 @@ export default function TrainingReviewList({ trainings, onReturn, returnedTraini
     <h4>Treinamentos da LNT</h4>
     {trainings?.length
       ? trainings.map(training => <TrainingReviewCard key={training.id} training={training}
-        onReturn={onReturn} inCorrection={training.id === returnedTrainingId}
+        onStageReturn={onStageReturn} pendingReason={pendingReasons[training.id]}
+        inCorrection={returnedTrainingIds.includes(training.id)} disabled={disabled}
         lastRequest={lastRequests.get(training.id)} />)
       : <p>Nenhum treinamento cadastrado nesta LNT.</p>}
   </section>
