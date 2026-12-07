@@ -53,7 +53,7 @@ const createDemoDraft = manager => ({
     need_source: 'Indicador abaixo da meta', process_name: 'Assistência de enfermagem',
     risk_description: `Demonstração: reduzir riscos relacionados a ${topic.toLocaleLowerCase('pt-BR')}.`,
     risk_level: index % 3 === 0 ? 'Alto' : 'Moderado', objective: `Demonstração: alcançar 95% de adesão em ${topic.toLocaleLowerCase('pt-BR')} após o treinamento.`,
-    competency_type: 'Segurança assistencial', indicator_name: `Adesão a ${topic}`, baseline_value: '82%', target_value: '95%',
+    competency_type: 'Segurança assistencial', target_value: `Alcançar 95% de adesão em ${topic.toLocaleLowerCase('pt-BR')}.`,
     audience: 'Enfermeiros e técnicos de enfermagem', target_count: '35', coverage_target: '90', mandatory: 'Sim',
     scheduled_date: `2027-${String(index + 1).padStart(2,'0')}-15`, quarter: quarters[Math.floor(index / 3)],
     duration_hours: '2', frequency: 'Anual', modality: index % 2 ? 'In loco (no setor)' : 'Presencial', priority: index % 3 === 0 ? 'Alta' : 'Média',
@@ -147,9 +147,7 @@ function TrainingCard({ training, index, update, duplicate, remove, removable, s
     <fieldset className="onaBlock"><legend>2. O que desenvolver?</legend><div className="trainingGrid">
       <label className="span2"><QuestionHelp title="Objetivo mensurável *" example="Elevar a adesão de 82% para 95% em 60 dias.">Descreva o resultado concreto que deve ser alcançado, incluindo medida e prazo sempre que possível.</QuestionHelp><textarea value={training.objective||''} onChange={e=>set('objective',e.target.value)} placeholder="Ex.: elevar a adesão de 82% para 95% em 60 dias" required/></label>
       <label><QuestionHelp title="Competência desenvolvida *" example="Segurança assistencial">Selecione o principal tipo de conhecimento, habilidade ou comportamento que será desenvolvido.</QuestionHelp><select value={training.competency_type||competencyTypes[0]} onChange={e=>set('competency_type',e.target.value)}>{competencyTypes.map(x=><option key={x}>{x}</option>)}</select></label>
-      <label><QuestionHelp title="Indicador relacionado *" example="Adesão à identificação segura">Informe qual indicador permitirá acompanhar o impacto do treinamento.</QuestionHelp><input value={training.indicator_name||''} onChange={e=>set('indicator_name',e.target.value)} placeholder="Nome do indicador" required/></label>
-      <label><QuestionHelp title="Resultado atual" example="82%">Registre o valor atual do indicador, antes do treinamento. Deixe vazio somente se ainda não houver medição.</QuestionHelp><input value={training.baseline_value||''} onChange={e=>set('baseline_value',e.target.value)} placeholder="Ex.: 82%"/></label>
-      <label><QuestionHelp title="Meta esperada *" example="95%">Informe o valor que o indicador deve atingir depois do treinamento.</QuestionHelp><input value={training.target_value||''} onChange={e=>set('target_value',e.target.value)} placeholder="Ex.: 95%" required/></label>
+      <label className="span2"><QuestionHelp title="Qual melhoria espera após o treinamento ou meta a ser atingida com o treinamento? *" example="Alcançar 95% de adesão ao protocolo em até 60 dias.">Descreva a melhoria esperada ou a meta que deverá ser alcançada após o treinamento.</QuestionHelp><textarea value={training.target_value||''} onChange={e=>set('target_value',e.target.value)} placeholder="Descreva a melhoria esperada ou a meta a ser atingida" required/></label>
     </div></fieldset>
     <fieldset className="onaBlock"><legend>3. Quem participará?</legend><div className="trainingGrid">
       <label className="span2"><QuestionHelp title="Público / cargos *" example="Enfermeiros e técnicos de enfermagem">Informe quais cargos, funções ou equipes precisam participar.</QuestionHelp><input value={training.audience||''} onChange={e=>set('audience',e.target.value)} placeholder="Ex.: enfermeiros e técnicos de enfermagem" required/></label>
@@ -179,7 +177,7 @@ function ReviewStep({ draft, update }) {
     <label className="confirm"><input type="checkbox" checked={draft.confirmed} onChange={e => update('confirmed',e.target.checked)} /><span><b>Confirmo o planejamento anual</b><small>Os treinamentos representam as necessidades da minha área para 2027.</small></span></label></>
 }
 
-const isTrainingIncomplete = t => !t.topic?.trim() || !t.need?.trim() || !t.need_source || !t.process_name?.trim() || !t.risk_description?.trim() || !t.objective?.trim() || !t.indicator_name?.trim() || !t.target_value?.trim() || !t.audience?.trim() || !t.coverage_target || !t.duration_hours
+const isTrainingIncomplete = t => !t.topic?.trim() || !t.need?.trim() || !t.need_source || !t.process_name?.trim() || !t.risk_description?.trim() || !t.objective?.trim() || !t.target_value?.trim() || !t.audience?.trim() || !t.coverage_target || !t.duration_hours
 
 function Wizard({ draft, setDraft, onComplete }) {
   const [step,setStep] = useState(0), [error,setError] = useState('')

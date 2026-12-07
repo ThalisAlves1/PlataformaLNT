@@ -93,9 +93,7 @@ function TrainingReviewCard({ training, onStageReturn, pendingReason, inCorrecti
       fields: [
         ['Objetivo mensurável', training.objective, true],
         ['Competência desenvolvida', training.competency_type],
-        ['Indicador relacionado', training.indicator_name],
-        ['Resultado atual', training.baseline_value],
-        ['Meta esperada', training.target_value],
+        ['Melhoria esperada ou meta a ser atingida', training.target_value, true],
       ],
     },
     {

@@ -52,8 +52,8 @@ export function downloadPlanPdf(plan) {
   autoTable(pdf, {
     startY: 81,
     margin: { left: 14, right: 14, top: 18, bottom: 15 },
-    head: [['#', 'Tema e origem', 'Risco', 'Objetivo e indicador', 'Público e cobertura', 'Agenda', 'Evidência', 'Efetividade']],
-    body: (plan.trainings || []).map((item, index) => [index + 1, `${item.topic}\n${item.need_source || 'Origem não informada'}`, `${item.risk_level || 'Não informado'}\n${item.risk_description || item.need}`, `${item.objective || 'Não informado'}\n${item.indicator_name || ''}: ${item.baseline_value || '—'} → ${item.target_value || '—'}`, `${item.audience}\n${item.target_count || '—'} pessoas · meta ${item.coverage_target || '—'}%`, `${item.scheduled_date || item.quarter}\n${item.duration_hours || '—'}h · ${item.modality}`, `${item.evidence_method || 'Não informada'}\n${item.assessment_method || ''}`, `${item.effectiveness_method || 'Não informado'}\nApós ${item.effectiveness_days || '—'} dias`]),
+    head: [['#', 'Tema e origem', 'Risco', 'Objetivo e melhoria esperada', 'Público e cobertura', 'Agenda', 'Evidência', 'Efetividade']],
+    body: (plan.trainings || []).map((item, index) => [index + 1, `${item.topic}\n${item.need_source || 'Origem não informada'}`, `${item.risk_level || 'Não informado'}\n${item.risk_description || item.need}`, `${item.objective || 'Não informado'}\n${item.target_value || 'Melhoria não informada'}`, `${item.audience}\n${item.target_count || '—'} pessoas · meta ${item.coverage_target || '—'}%`, `${item.scheduled_date || item.quarter}\n${item.duration_hours || '—'}h · ${item.modality}`, `${item.evidence_method || 'Não informada'}\n${item.assessment_method || ''}`, `${item.effectiveness_method || 'Não informado'}\nApós ${item.effectiveness_days || '—'} dias`]),
     theme: 'grid',
     styles: { font: 'helvetica', fontSize: 7.5, cellPadding: 2.5, lineColor: [207, 226, 229], lineWidth: .25, textColor: dark, valign: 'middle', overflow: 'linebreak' },
     headStyles: { fillColor: cyan, textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' },
