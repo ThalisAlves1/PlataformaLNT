@@ -20,10 +20,10 @@ O projeto utiliza React, Vite e Supabase para autenticação e dados da platafor
 - No painel do gestor, em **Treinamentos planejados**, use **Clonar LNT para outro setor**. O gestor pode copiar suas próprias LNTs para outra área ou seção sob sua conta.
 - Na central administrativa, a mesma opção permite escolher qualquer LNT e atribuir a cópia à conta de um usuário cadastrado.
 - Informe o gestor, cargo, setor, seção e número de colaboradores de destino. Todos os campos dos treinamentos são preservados, inclusive datas e metas; confira sua adequação ao novo setor.
-- A cópia recebe novos identificadores e começa **Em elaboração**, sem protocolo, aprovação ou devolutivas da origem. A origem permanece intacta. É possível repetir a operação para outros setores.
-- Antes de publicar o frontend, execute `supabase/migrations/20261217_add_clone_lnt_plan.sql` no SQL Editor do Supabase (também em instalações novas após o schema). A função verifica as permissões e salva a LNT e seus treinamentos em uma única transação.
+- A cópia recebe novos identificadores, protocolo e data de envio, e fica **Aguardando revisão**, diretamente na fila da administração. A origem permanece intacta. É possível repetir a operação para outros setores. São necessários pelo menos 12 treinamentos na origem para o envio automático.
+- Antes de publicar o frontend, execute `supabase/migrations/20261217_submit_cloned_lnt_for_review.sql` no SQL Editor do Supabase, inclusive se já aplicou `20261217_add_clone_lnt_plan.sql`. A nova migração substitui a função de clonagem e também pode ser executada diretamente em um banco com o schema da plataforma. Ela verifica as permissões, copia os treinamentos e envia a LNT em uma única transação. Cópias existentes não são alteradas.
 
-Validação em ambiente de teste: clonar uma LNT como gestor e conferir todos os campos; tentar copiar para o mesmo setor/seção; verificar que outro gestor não consegue acessar a origem; como administrador, atribuir uma cópia a outro usuário e conferir sua exibição no plano desse usuário. A cópia deve permanecer em elaboração e a origem e suas devolutivas devem ficar intactas.
+Validação em ambiente de teste: clonar uma LNT como gestor e conferir todos os campos; tentar copiar para o mesmo setor/seção; verificar que outro gestor não consegue acessar a origem; como administrador, atribuir uma cópia a outro usuário e conferir sua exibição no plano desse usuário e na fila de revisão. A cópia deve ter protocolo e data de envio, sem aprovação herdada; a origem e suas devolutivas devem ficar intactas. Uma origem com menos de 12 treinamentos deve ser rejeitada sem deixar cópia parcial.
 
 ## Alteração e redefinição de senhas
 

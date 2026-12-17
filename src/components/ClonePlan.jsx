@@ -29,7 +29,7 @@ export default function ClonePlan({ plans, sectors, sections, admin = false, onC
     try {
       await clonePlan(source.id, values)
       setOpen(false)
-      setNotice(`LNT clonada para ${values.area} · ${values.section}. A cópia está em elaboração; confira os treinamentos antes do envio.`)
+      setNotice(`LNT clonada para ${values.area} · ${values.section} e enviada para aprovação da administração.`)
       await onCloned()
     } catch (failure) { setError(failure.message) }
     finally { lock.current = false; setBusy(false) }
@@ -40,7 +40,7 @@ export default function ClonePlan({ plans, sectors, sections, admin = false, onC
     {open && <PasswordModal className="clonePlanDialog" title="Clonar LNT para outro setor" onClose={() => { if (!lock.current) setOpen(false) }}>
       <form className="clonePlanForm" onSubmit={submit}>
         <div className="cloneFormBody">
-        <p className="cloneIntro">Copie os treinamentos para uma nova LNT em elaboração. Confira os dados do setor de destino antes de criar a cópia.</p>
+        <p className="cloneIntro">Confira os dados do setor de destino. Ao clonar, a nova LNT será enviada automaticamente para aprovação da administração.</p>
         <fieldset disabled={busy} className="cloneFields">
           <label>LNT de origem<select required value={sourceId} onChange={event => { setSourceId(event.target.value); setOwnerId(plans.find(plan => String(plan.id) === event.target.value)?.user_id || '') }}>
             <option value="">Selecione uma LNT</option>
@@ -57,12 +57,12 @@ export default function ClonePlan({ plans, sectors, sections, admin = false, onC
             <label>Setor de destino<select name="area" required defaultValue=""><option value="">Selecione um setor</option>{sectors.map(value => <option key={value}>{value}</option>)}</select></label>
             <label>Seção de destino<select name="section" required defaultValue=""><option value="">Selecione uma seção</option>{sections.map(value => <option key={value}>{value}</option>)}</select></label>
             <label>Quantidade de colaboradores<input name="headcount" type="number" min="1" step="1" required defaultValue={source.headcount} /></label>
-            <p className="cloneInfo">Datas, público e metas serão copiados. A nova LNT ficará em elaboração, sem as aprovações e devolutivas da original.</p>
+            <p className="cloneInfo">Datas, público e metas serão copiados. A nova LNT receberá um protocolo e ficará aguardando revisão da administração. A origem precisa ter pelo menos 12 treinamentos.</p>
           </div></>}
         </fieldset>
         {error && <p className="error" role="alert">{error}</p>}
         </div>
-        <div className="cloneFormActions"><button type="button" disabled={busy} onClick={() => setOpen(false)}>Cancelar</button><button className="primary" disabled={busy || !source || (admin && !owners.length)}>{busy ? 'Clonando…' : 'Criar cópia'}</button></div>
+        <div className="cloneFormActions"><button type="button" disabled={busy} onClick={() => setOpen(false)}>Cancelar</button><button className="primary" disabled={busy || !source || (admin && !owners.length)}>{busy ? 'Clonando e enviando…' : 'Clonar e enviar'}</button></div>
       </form>
     </PasswordModal>}
   </section>
