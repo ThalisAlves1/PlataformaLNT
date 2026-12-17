@@ -140,6 +140,22 @@ export async function createPlan(draft) {
   return data
 }
 
+export async function listCloneOwners() {
+  const { data, error } = await supabase.from('profiles').select('id, full_name').eq('role', 'usuario').order('full_name')
+  if (error) throw error
+  return data
+}
+
+export async function clonePlan(sourceId, destination) {
+  const { data, error } = await supabase.rpc('clone_lnt_plan', {
+    source_plan_id: sourceId,
+    destination: { ...destination, headcount: Number(destination.headcount) },
+  })
+  if (error?.code === 'PGRST202') throw new Error('A clonagem depende da atualização do banco no Supabase. Aplique a migração de clonagem de LNT.')
+  if (error) throw error
+  return data
+}
+
 export async function submitPlansForReview() {
   const { data, error } = await supabase.rpc('submit_own_draft_plans')
   if (error) throw error

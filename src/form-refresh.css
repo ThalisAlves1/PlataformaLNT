@@ -1,0 +1,203 @@
+.wizard{grid-template-columns:250px minmax(0,1fr);border:1px solid #dce9eb;border-radius:24px;box-shadow:0 16px 50px #17434b0a;overflow:visible;align-items:start;background:#fff}
+.wizard>aside{position:sticky;top:20px;margin:12px;padding:30px 22px;border-radius:18px;background:linear-gradient(155deg,#07545f,#007d88);min-height:610px;display:flex;flex-direction:column;align-items:stretch;gap:0}
+.wizard>aside>p{color:#b9e4e7;font-size:10px;line-height:1.6;margin:0 0 18px}
+.wizard>aside h2{font-size:27px;line-height:1.2;letter-spacing:-.6px;margin:0 0 16px;color:#fff}
+.wizardIntro{font-size:13px;line-height:1.7;color:#d0e9eb}
+.wizard>aside nav{margin:28px 0}
+.wizard .step{opacity:1;color:#b7d6d9;padding:12px 10px;margin:4px -4px;border:1px solid transparent;border-radius:12px;align-items:flex-start;gap:10px}
+.wizard .step i{flex:0 0 29px;font-size:11px;border-color:#ffffff38}
+.wizard .step span{font-size:13px;line-height:1.5}
+.wizard .step small{display:block;font-size:10px;font-weight:400;margin-top:3px;color:#b7d6d9}
+.wizard .step.current{background:#ffffff12;border-color:#ffffff26;color:#fff}
+.wizard .step.current i{background:#f7cf60;color:#24494f;border-color:#f7cf60}
+.wizard .step.completed i{background:#ffffff19;color:#fff}
+.wizardAsideNote{margin-top:auto;padding-top:22px;border-top:1px solid #ffffff24;color:#d0e9eb}
+.wizardAsideNote>span{display:block;font-size:24px;color:#f7cf60;margin-bottom:10px}
+.wizardAsideNote b{font-size:12px;color:white}
+.wizardAsideNote p{font-size:12px!important;line-height:1.7;text-transform:none!important;letter-spacing:0!important;margin:7px 0 0}
+.wizard .formPanel{min-width:0;padding:32px 32px 24px}
+.wizardHeading{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px}
+.wizardHeading .eyebrow{margin:0;font-size:11px}.wizardHeading .eyebrow span{color:#8ba2a6}
+.requiredNote{font-size:11px;color:#6b8085}
+.wizard .progress{height:4px;margin-bottom:28px;background:#edf3f4}
+.wizard .progress i{background:#009dab}
+.wizard .formPanel>h2{font-size:clamp(25px,3vw,34px);line-height:1.2;letter-spacing:-.8px;margin:0 0 12px;scroll-margin-top:24px}
+.wizard .hint{font-size:14px;line-height:1.7;margin-bottom:28px;max-width:580px}
+.formSectionHeading{display:flex;align-items:center;gap:12px;border-top:1px solid #e7eef0;padding:24px 0}
+.formSectionIcon{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#eaf6f6;color:#007782;font-size:12px;font-weight:800}
+.formSectionHeading h3{font-size:15px;margin:0 0 5px}.formSectionHeading p{font-size:12px;color:#71858a;margin:0;line-height:1.5}
+.wizard .managerGrid{gap:24px 20px}.wizard .fieldLabel{font-size:13px;gap:8px}.wizard .fieldLabel small{font-size:11px}
+.wizard input,.wizard select,.wizard textarea{font-size:14px;min-height:46px;border:1px solid #d7e3e6;border-radius:10px;padding:12px 13px;background:#fff;color:#23444b;width:100%;max-width:100%}
+.wizard input:focus,.wizard select:focus,.wizard textarea:focus{outline:2px solid #009dab;outline-offset:2px;box-shadow:0 0 0 5px #009dab0c}
+.wizard input::placeholder,.wizard textarea::placeholder{color:#83969a;font-size:13px}
+.formTip{display:flex;flex-direction:column;gap:6px;margin:28px 0;padding:16px 18px;border:1px solid #dfedef;border-radius:12px;background:#f4f9fa;font-size:12px;line-height:1.65;color:#657c82}.formTip b{color:#2b5962}
+.wizard .actions{margin-top:32px;padding-top:20px;border-top:1px solid #e4edef;align-items:center;flex-wrap:wrap}.formFooterHint{flex:1;text-align:center;font-size:10px;line-height:1.6;color:#71858a;max-width:210px;margin:auto}
+.wizard .actions .primary{font-size:12px;min-height:46px;border-radius:11px;box-shadow:0 5px 12px #00778215}.wizard .back{font-size:12px;min-height:44px}.wizard button:disabled{cursor:not-allowed;opacity:.45}
+.trainingOverview,.reviewAreaSummary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px;background:#f1f8f8;border:1px solid #ddeced;border-radius:14px;margin-bottom:18px}.trainingOverview>div,.reviewAreaSummary>div{display:flex;flex-direction:column;gap:6px}.trainingOverview b,.reviewAreaSummary b{font-size:13px}.trainingOverview span,.reviewAreaSummary span,.reviewAreaSummary small{font-size:11px;color:#58777d;line-height:1.6}
+.formCount{display:inline-block;flex-shrink:0;border:1px solid #c9e1e3;border-radius:8px;padding:7px 10px;background:white;font-size:11px;color:#007782;white-space:nowrap}
+.trainingJump{display:flex;gap:8px;flex-wrap:wrap;padding-bottom:20px}.trainingJump a{display:flex;align-items:center;gap:7px;max-width:180px;border:1px solid #dce7e9;border-radius:8px;padding:8px 10px;color:#007782;text-decoration:none;font-size:11px;font-weight:700;background:#fff}.trainingJump a span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:400}.trainingJump a:hover{background:#eff8f8;border-color:#009dab}
+.wizard .trainingList{gap:28px}.wizard .trainingCard{padding:20px;border:1px solid #d6e5e7;border-radius:16px;box-shadow:none;scroll-margin-top:20px}
+.wizard .trainingCard>header{align-items:flex-start;margin:0 0 22px;padding-bottom:18px;border-bottom:1px solid #e5edef;flex-wrap:wrap}
+.wizard .trainingIdentity{display:flex;align-items:center;gap:10px;min-width:0;flex:1}.wizard .trainingIdentity>div{display:flex;flex-direction:column;gap:5px;min-width:0}.trainingIdentity small{font-size:10px;color:#6b8287;font-weight:500}.trainingIdentity strong{font-size:15px;overflow-wrap:anywhere;line-height:1.5}.trainingNumber{display:grid;place-items:center;width:38px;height:38px;flex-shrink:0;border-radius:10px;color:#007782;background:#eaf6f6;font-size:13px;font-weight:800}
+.wizard .trainingCardActions .smallButton{font-size:10px;min-height:34px}.wizard .onaBlock{background:#fff;border:0;border-top:1px solid #e3edef;padding:20px 0 0;margin:26px 0 0;border-radius:0;min-width:0}.wizard .onaBlock legend{padding:0 10px 0 0;font-size:13px;color:#22616b;font-weight:800}.wizard .onaBlock .trainingGrid{gap:20px 16px}.wizard .questionTitle{font-size:12px;line-height:1.6;font-weight:600;align-items:baseline}.wizard .questionHelpIcon{width:17px;height:17px;font-size:10px}.wizard .onaBlock textarea{min-height:100px;line-height:1.7}.wizard .addButton{font-size:13px;border-width:1px;min-height:50px;background:#f6fbfb;margin-top:20px}
+.wizard .reviewList article{font-size:12px;line-height:1.6;padding:18px;overflow-wrap:anywhere}.wizard .confirm{font-size:13px;align-items:center}.wizard .confirm input{width:20px;min-height:20px;flex-shrink:0}.wizard .confirm small{font-size:11px;line-height:1.6}
+@media(max-width:1000px){.wizard{grid-template-columns:210px minmax(0,1fr)}.wizard>aside{padding:26px 16px}.wizard .formPanel{padding:28px 22px}.wizard .managerGrid{grid-template-columns:1fr}.wizard>aside h2{font-size:24px}}
+@media(max-width:900px){.wizard{grid-template-columns:1fr}.wizard>aside{position:static;min-height:0;margin:10px;padding:20px}.wizard>aside>p{margin:0 0 8px}.wizard>aside h2{font-size:23px;margin-bottom:8px}.wizardIntro,.wizardAsideNote{display:none}.wizard>aside nav{display:flex;gap:8px;margin:14px 0 0}.wizard>aside .step{display:flex;flex:1;align-items:center;margin:0;padding:10px 8px}.wizard .step span{font-size:11px}.wizard .step small{display:none}.wizard .step i{flex-basis:25px;width:25px;height:25px}.wizard .managerGrid{grid-template-columns:1fr 1fr}.wizard .formPanel{padding:22px}.wizard .progress{margin-bottom:22px}}
+@media(max-width:560px){.wizard{border-radius:18px}.wizard .formPanel{padding:20px 16px}.wizard>aside .step{flex-direction:column;gap:5px;padding:8px 4px}.wizard .managerGrid{grid-template-columns:1fr;gap:20px}.wizard .onaBlock .trainingGrid{grid-template-columns:1fr}.wizard .onaBlock .span2{grid-column:span 1}.wizard .trainingCard{padding:16px 12px}.wizard .trainingCard>header{flex-direction:column;gap:12px}.wizard .trainingCardActions{align-self:flex-end}.trainingOverview,.reviewAreaSummary{align-items:flex-start;flex-direction:column;gap:12px}.wizard .actions{display:grid;grid-template-columns:auto 1fr;gap:12px}.wizard .actions .primary{justify-self:end}.formFooterHint{grid-column:1/-1;grid-row:2;max-width:none}.wizard input,.wizard select,.wizard textarea{font-size:16px}.wizard .reviewList article{grid-template-columns:1fr}.requiredNote{font-size:10px}.wizard .questionHelpPopup{left:auto;right:-12px;width:min(270px,calc(100vw - 70px))}.wizard .questionHelpPopup:before{left:auto;right:18px}}
+
+.wizard .actions{flex-direction:row}.wizard .actions button{width:auto}.wizard>aside>p{display:block}
+
+/* Keep field tracks independent of the legacy global responsive grids. */
+.wizard .managerGrid,
+.wizard .onaBlock .trainingGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 24px;
+}
+
+.wizard .managerGrid > .fieldLabel {
+  display: grid;
+  grid-template-rows: minmax(40px, auto) minmax(32px, auto) 48px;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wizard .fieldLabel > small {
+  display: block;
+  line-height: 16px;
+  margin: 0;
+}
+
+.wizard .managerGrid > .fieldLabel:last-child {
+  grid-column: 1 / -1;
+}
+
+.wizard .onaBlock .trainingGrid > label {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.wizard .questionTitle {
+  display: flex;
+  align-items: flex-start;
+  min-height: 40px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  gap: 6px;
+}
+
+.wizard .questionHelp {
+  flex: 0 0 18px;
+  margin-top: 2px;
+}
+
+.wizard .fieldLabel > input,
+.wizard .fieldLabel > select,
+.wizard .trainingGrid > label > input,
+.wizard .trainingGrid > label > select {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  min-height: 48px;
+  margin: 0;
+  padding: 11px 12px;
+  line-height: normal;
+}
+
+.wizard .fieldLabel > select,
+.wizard .trainingGrid > label > select {
+  padding-right: 30px;
+}
+
+.wizard .onaBlock .trainingGrid > .span2,
+.wizard .onaBlock .trainingGrid > label:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.wizard .trainingGrid > label > textarea {
+  margin: 0;
+  min-height: 112px;
+  padding: 12px;
+}
+
+.wizard .trainingCard > header .trainingIdentity {
+  width: auto;
+  flex: 1 1 220px;
+}
+
+.wizard .trainingCard > header .trainingIdentity > div {
+  width: auto;
+}
+
+.wizard .trainingCard > header .trainingCardActions {
+  width: auto;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.wizard .trainingCardActions .smallButton {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 40px;
+  padding: 8px 12px;
+}
+
+.wizard .actions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+}
+
+.wizard .actions .formFooterHint {
+  grid-column: auto;
+  grid-row: auto;
+}
+
+@media (max-width: 700px) {
+  .wizard .managerGrid,
+  .wizard .onaBlock .trainingGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .wizard .managerGrid > .fieldLabel {
+    grid-template-rows: auto auto 48px;
+  }
+
+  .wizard .questionTitle {
+    min-height: 0;
+  }
+
+  .wizard .trainingCard > header {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .wizard .trainingCard > header .trainingIdentity {
+    flex-basis: 100%;
+  }
+
+  .wizard .actions {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .wizard .actions .primary {
+    justify-self: end;
+  }
+
+  .wizard .actions .formFooterHint {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

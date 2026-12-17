@@ -1,0 +1,175 @@
+.clonePlanPanel { margin: 20px 0; }
+.clonePlanPanel > button {
+  min-height: 44px;
+  padding: 11px 18px;
+  border: 1px solid #007782;
+  border-radius: 12px;
+  background: #fff;
+  color: #007782;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.clonePlanPanel button:disabled { opacity: .5; cursor: not-allowed; }
+
+dialog.passwordDialog.clonePlanDialog {
+  box-sizing: border-box;
+  width: min(760px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  margin: auto;
+  border: 1px solid #d7e5e7;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #fff;
+}
+.clonePlanDialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.clonePlanDialog > h2 {
+  margin: 0;
+  padding: 24px 28px 20px;
+  border-bottom: 1px solid #e2edef;
+  color: #173b43;
+  font-size: 24px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.clonePlanDialog .clonePlanForm {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.cloneFormBody {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 22px 28px 26px;
+}
+.clonePlanDialog .cloneIntro {
+  margin: 0 0 22px;
+  color: #61767b;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.clonePlanDialog .cloneFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  min-inline-size: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.clonePlanDialog .cloneDestinationGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  min-width: 0;
+}
+.cloneDestinationGrid h3 {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  font-size: 16px;
+}
+.clonePlanDialog label {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  gap: 8px;
+  color: #274c54;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.5;
+}
+.clonePlanDialog input,
+.clonePlanDialog select {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 46px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #cbdde0;
+  border-radius: 10px;
+  background-color: #fbfdfd;
+  color: #173b43;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+.clonePlanDialog select { padding-right: 28px; }
+.clonePlanDialog input:focus,
+.clonePlanDialog select:focus {
+  border-color: #009dab;
+  outline: 2px solid #009dab;
+  outline-offset: 2px;
+}
+.cloneFullWidth, .cloneInfo { grid-column: 1 / -1; }
+.cloneSourceSummary {
+  display: grid;
+  gap: 5px;
+  padding: 14px 16px;
+  border: 1px solid #d9eaea;
+  border-radius: 12px;
+  background: #f0f8f8;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.cloneSourceSummary b { color: #007782; }
+.cloneSourceSummary span { color: #58767c; }
+.clonePlanDialog .cloneInfo {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #f5f8f9;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #61767b;
+  overflow-wrap: anywhere;
+}
+.cloneFormActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 18px 28px;
+  border-top: 1px solid #e2edef;
+  background: #fff;
+}
+.cloneFormActions button {
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid #cbdde0;
+  border-radius: 10px;
+  background: #fff;
+  color: #007782;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cloneFormActions button.primary { background: #009dab; color: #fff; border-color: #009dab; box-shadow: none; }
+@media (max-width: 600px) {
+  dialog.passwordDialog.clonePlanDialog { width: calc(100vw - 20px); max-width: calc(100vw - 20px); max-height: calc(100dvh - 20px); border-radius: 14px; }
+  .clonePlanDialog > h2 { padding: 18px; font-size: 21px; }
+  .cloneFormBody { padding: 18px; }
+  .clonePlanDialog .cloneDestinationGrid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .clonePlanDialog input, .clonePlanDialog select { font-size: 16px; }
+  .cloneFormActions { padding: 14px 18px; }
+  .cloneFormActions button { flex: 1; padding-inline: 10px; }
+}

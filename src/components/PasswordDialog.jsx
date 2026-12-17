@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { changeOwnPassword, manageUserPassword } from '../lib/supabase'
 import './password-dialog.css'
 
-export function PasswordModal({ title, onClose, children }) {
+export function PasswordModal({ title, onClose, children, className = '' }) {
   const dialog = useRef(null)
   const titleId = useId()
 
@@ -13,7 +13,7 @@ export function PasswordModal({ title, onClose, children }) {
   }, [])
 
   return (
-    <dialog ref={dialog} className="passwordDialog" aria-labelledby={titleId} onCancel={event => {
+    <dialog ref={dialog} className={`passwordDialog ${className}`} aria-labelledby={titleId} onCancel={event => {
       event.preventDefault()
       onClose()
     }}>
