@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { approvePlan, createPlan, getCurrentProfile, isSupabaseConfigured, listOwnPlansWithMessages, listPlansForReview, listTrainings, resubmitCorrectedTrainings, returnPlanForRevision, returnReviewedPlan, sendReviewMessage, submitPlansForReview, supabase } from './lib/supabase'
+import { approvePlan, createPlan, getCurrentProfile, isPasswordRecovery, isSupabaseConfigured, listOwnPlansWithMessages, listPlansForReview, listTrainings, resubmitCorrectedTrainings, returnPlanForRevision, returnReviewedPlan, sendReviewMessage, submitPlansForReview, supabase } from './lib/supabase'
 import TrainingReviewList from './components/TrainingReviewList'
+import PasswordDialog from './components/PasswordDialog'
+import { PasswordRecovery, RecoveryRequest } from './components/PasswordRecovery'
 
 const quarters = ['1º trimestre', '2º trimestre', '3º trimestre', '4º trimestre']
 const priorities = ['Alta', 'Média', 'Programada']
@@ -86,13 +88,14 @@ function PlatformBrand({ className = 'brand', context = 'Educação Continuada �
   </div>
 }
 
-function Header({ view, setView, onLogout }) {
+function Header({ view, setView, onLogout, onChangePassword }) {
   return <header className="topbar">
     <PlatformBrand />
-    <nav aria-label="Navegação principal">
+    <nav aria-label="Navegação principal" className={onChangePassword ? 'portalNavigation' : undefined}>
       {[['home','Início'],['form','Responder'],['plan','Plano anual']].map(([id,label]) =>
         <button key={id} data-label={label} className={`animatedNavButton ${view === id ? 'active' : ''}`} aria-current={view === id ? 'page' : undefined} onClick={() => setView(id)}><span>{label}</span></button>
       )}
+      {onChangePassword && <button type="button" data-label="Alterar senha" aria-label="Alterar senha" aria-haspopup="dialog" className="animatedNavButton" onClick={onChangePassword}><span>Alterar senha</span></button>}
       <button data-label="Sair" className="animatedNavButton navLogout" onClick={onLogout}><span>Sair</span></button>
     </nav>
   </header>
@@ -285,7 +288,7 @@ function TrainingCorrectionEditor({ revision, onChange, onSubmit, onCancel }) {
   </section>
 }
 
-function UserPortalV2({ onLogout }) {
+function UserPortalV2({ onLogout, onChangePassword }) {
   const [trainingRevision, setTrainingRevision] = useState(null)
   const viewFromUrl=()=>({formulario:'form',plano:'plan'}[new URLSearchParams(window.location.search).get('tela')]||'home')
   const [view,setView]=useState(viewFromUrl), [draft,setDraft]=useState(()=>read('lnt-react-draft',initialDraft)), [items,setItems]=useState([]), [returnedPlans,setReturnedPlans]=useState([]), [status,setStatus]=useState(''), [loading,setLoading]=useState(true), [saving,setSaving]=useState(false), [profileName,setProfileName]=useState('')
@@ -347,7 +350,7 @@ function UserPortalV2({ onLogout }) {
     await loadUserData()
     setStatus('Correções enviadas. A LNT voltou para revisão.')
   }
-  return <>{saving&&<SavingTrainingPage/>}<div className="hospitalBar" aria-hidden="true"/><a className="skip" href="#main">Ir para o conteúdo</a><div className="shell"><Header view={view} setView={navigate} onLogout={onLogout}/>{!loading&&!(view==='form'&&trainingRevision)&&<FeedbackPanel plans={returnedPlans} onReply={reply} onRevise={revise}/>}<main id="main">{loading?<p className="loadingState">Carregando dados...</p>:<>{view==='home'&&<Home start={()=>navigate('form')}/>} {view==='form'&&(trainingRevision
+  return <>{saving&&<SavingTrainingPage/>}<div className="hospitalBar" aria-hidden="true"/><a className="skip" href="#main">Ir para o conteúdo</a><div className="shell"><Header view={view} setView={navigate} onLogout={onLogout} onChangePassword={onChangePassword}/>{!loading&&!(view==='form'&&trainingRevision)&&<FeedbackPanel plans={returnedPlans} onReply={reply} onRevise={revise}/>}<main id="main">{loading?<p className="loadingState">Carregando dados...</p>:<>{view==='home'&&<Home start={()=>navigate('form')}/>} {view==='form'&&(trainingRevision
     ? <TrainingCorrectionEditor key={trainingRevision.reviewedAt} revision={trainingRevision}
         onChange={updateRevisionTraining} onSubmit={sendCorrection}
         onCancel={()=>{setTrainingRevision(null);navigate('home')}} />
@@ -356,14 +359,34 @@ function UserPortalV2({ onLogout }) {
 
 function Login({ onLogin, onSignUp, configError }) {
   const [creating,setCreating]=useState(false), [role,setRole]=useState('usuario'), [loginData,setLoginData]=useState({email:'',password:''}), [signupData,setSignupData]=useState({name:'',email:'',password:''}), [error,setError]=useState(''), [notice,setNotice]=useState(''), [loading,setLoading]=useState(false)
+  const [recovering, setRecovering] = useState(false)
   const changePanel=value=>{setCreating(value);setError('');setNotice('')}
   const submitLogin=async e=>{e.preventDefault();if(!loginData.email.trim()||!loginData.password.trim())return setError('Preencha e-mail e senha para continuar.');setError('');setLoading(true);try{await onLogin(role,loginData.email,loginData.password)}catch(value){setError(value.message)}finally{setLoading(false)}}
   const submitSignup=async e=>{e.preventDefault();if(!signupData.name.trim()||!signupData.email.trim()||!signupData.password.trim())return setError('Preencha nome, e-mail e senha.');if(signupData.password.length<6)return setError('A senha deve ter pelo menos 6 caracteres.');setError('');setLoading(true);try{const message=await onSignUp(signupData.name,signupData.email,signupData.password);setSignupData({name:'',email:'',password:''});setCreating(false);setNotice(message)}catch(value){setError(value.message)}finally{setLoading(false)}}
   return <main className="authPage"><PlatformBrand className="authBrand" /><img className="authMascotMobile" src={creating?'/mascote-criar-conta.png':'/mascote-trilha-lnt.png'} alt="" aria-hidden="true"/><section className={`authContainer ${creating?'right-panel-active':''}`}>
     <div className="authFormContainer authSignUp"><form onSubmit={submitSignup}><p className="eyebrow">Primeiro acesso</p><h1>Crie sua conta</h1><span>Preencha seus dados para começar</span><label><span>Nome completo</span><input type="text" autoComplete="name" value={signupData.name} onChange={e=>setSignupData({...signupData,name:e.target.value})} placeholder="Seu nome completo" /></label><label><span>E-mail</span><input type="email" autoComplete="email" value={signupData.email} onChange={e=>setSignupData({...signupData,email:e.target.value})} placeholder="nome@instituicao.com.br" /></label><label><span>Senha</span><input type="password" autoComplete="new-password" value={signupData.password} onChange={e=>setSignupData({...signupData,password:e.target.value})} placeholder="Mínimo de 6 caracteres" /></label>{creating&&error&&<p className="error" role="alert">{error}</p>}<button className="authAction" disabled={loading||!!configError}>{loading?'Criando...':'Criar conta'}</button><button type="button" className="mobileAuthSwitch" onClick={()=>changePanel(false)}>Já tenho uma conta</button></form></div>
-    <div className="authFormContainer authSignIn"><form onSubmit={submitLogin}><p className="eyebrow">Bem-vindo de volta</p><h1>Entrar</h1><span>Use sua conta institucional</span>{configError&&<p className="error" role="alert">{configError}</p>}{notice&&<p className="authNotice" role="status">{notice}</p>}<div className="roleSwitch compact" aria-label="Tipo de acesso"><button type="button" className={role==='usuario'?'selected':''} onClick={()=>setRole('usuario')}><b>Usuário</b></button><button type="button" className={role==='admin'?'selected':''} onClick={()=>setRole('admin')}><b>Administrador</b></button></div><label><span>E-mail</span><input type="email" autoComplete="email" value={loginData.email} onChange={e=>setLoginData({...loginData,email:e.target.value})} placeholder="nome@instituicao.com.br" /></label><label><span>Senha</span><input type="password" autoComplete="current-password" value={loginData.password} onChange={e=>setLoginData({...loginData,password:e.target.value})} placeholder="Digite sua senha" /></label>{!creating&&error&&<p className="error" role="alert">{error}</p>}<button className="authAction" disabled={loading||!!configError}>{loading?'Entrando...':'Entrar'}</button><button type="button" className="mobileAuthSwitch" onClick={()=>changePanel(true)}>Criar uma conta</button></form></div>
+    <div className="authFormContainer authSignIn">
+      <form onSubmit={submitLogin}>
+        <p className="eyebrow">Bem-vindo de volta</p><h1>Entrar</h1><span>Use sua conta institucional</span>
+        {configError&&<p className="error" role="alert">{configError}</p>}
+        {notice&&<p className="authNotice" role="status">{notice}</p>}
+        <div className="roleSwitch compact" aria-label="Tipo de acesso">
+          <button type="button" className={role==='usuario'?'selected':''} onClick={()=>setRole('usuario')}><b>Usuário</b></button>
+          <button type="button" className={role==='admin'?'selected':''} onClick={()=>setRole('admin')}><b>Administrador</b></button>
+        </div>
+        <label><span>E-mail</span><input type="email" autoComplete="email" value={loginData.email} onChange={e=>setLoginData({...loginData,email:e.target.value})} placeholder="nome@instituicao.com.br" /></label>
+        <label><span>Senha</span><input type="password" autoComplete="current-password" value={loginData.password} onChange={e=>setLoginData({...loginData,password:e.target.value})} placeholder="Digite sua senha" /></label>
+        {role === 'usuario' && (
+          <button type="button" className="passwordHelpButton" aria-haspopup="dialog" onClick={() => setRecovering(true)}
+            disabled={loading || !!configError}>Esqueci minha senha</button>
+        )}
+        {!creating&&error&&<p className="error" role="alert">{error}</p>}
+        <button className="authAction" disabled={loading||!!configError}>{loading?'Entrando...':'Entrar'}</button>
+        <button type="button" className="mobileAuthSwitch" onClick={()=>changePanel(true)}>Criar uma conta</button>
+      </form>
+    </div>
     <div className="authOverlayContainer"><div className="authOverlay"><div className="authOverlayPanel authOverlayLeft"><img className="authMascot" src="/mascote-criar-conta.png" alt="Mascote apresentando a área de acesso"/><h1>Já possui conta?</h1><p>Entre para continuar seu planejamento anual de treinamentos.</p><button type="button" className="authGhost" onClick={()=>changePanel(false)}>Fazer login</button></div><div className="authOverlayPanel authOverlayRight"><img className="authMascot" src="/mascote-trilha-lnt.png" alt="Mascote dando boas-vindas"/><h1>Olá!</h1><p>Crie sua conta e comece a planejar o desenvolvimento da sua equipe.</p><button type="button" className="authGhost" onClick={()=>changePanel(true)}>Criar minha conta</button></div></div></div>
-  </section></main>
+  </section>{recovering && <RecoveryRequest email={loginData.email} onClose={() => setRecovering(false)} />}</main>
 }
 
 function AdminPortal({ onLogout }) {
@@ -386,7 +409,7 @@ function AdminConversations({ plans, onSend }) {
   return <section className="adminConversations"><header><div><p className="kicker">Acompanhamento</p><h2>Conversas de LNTs devolvidas</h2></div><span>{plans.length}</span></header>{plans.map(plan=><article key={plan.id}><div className="conversationTitle"><b>{plan.area} · {plan.section||'Sem seção'}</b><small>{plan.profiles?.full_name||plan.manager}</small></div><div className="feedbackChat">{(plan.review_messages||[]).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).map(item=><div className={`chatMessage ${item.profiles?.role==='admin'?'admin':'user'}`} key={item.id}><b>{item.profiles?.full_name||'Usuário'}</b><p>{item.message}</p><time>{new Date(item.created_at).toLocaleString('pt-BR')}</time></div>)}</div><form onSubmit={async event=>{event.preventDefault();const text=(drafts[plan.id]||'').trim();if(!text)return;await onSend(plan.id,text);setDrafts(current=>({...current,[plan.id]:''}))}}><textarea value={drafts[plan.id]||''} onChange={event=>setDrafts(current=>({...current,[plan.id]:event.target.value}))} placeholder="Responder ao gestor" maxLength="2000"/><button className="primary">Enviar resposta</button></form></article>)}</section>
 }
 
-function AdminPortalV2({ onLogout }) {
+function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
   const [plans,setPlans]=useState([])
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
@@ -457,7 +480,15 @@ function AdminPortalV2({ onLogout }) {
   })
 
   return <><div className="hospitalBar"/><div className="shell adminShellV2">
-    <header className="topbar adminTopbarV2"><PlatformBrand context="Central administrativa · Ciclo 2027" /><div className="adminHeaderActions"><div className="notificationHub"><button className="notificationBell" type="button" aria-label={`${notifications.length} notificações`} aria-expanded={notificationsOpen} onClick={()=>setNotificationsOpen(value=>!value)}>🔔{notifications.length>0&&<b>{notifications.length}</b>}</button>{notificationsOpen&&<div className="notificationPanel"><header><strong>Notificações</strong><button type="button" onClick={()=>setNotifications([])}>Limpar</button></header>{notifications.length?notifications.map(item=><button type="button" key={item.id} onClick={()=>{setStatusFilter('');setQuery(item.area||'');setOpenPlan(item.planId);setNotificationsOpen(false)}}><b>{item.message}</b><small>{new Date(item.createdAt).toLocaleString('pt-BR')}</small></button>):<p>Nenhuma notificação nova.</p>}</div>}</div><button className="logoutButton" onClick={onLogout}>Sair</button></div></header>
+    <header className="topbar adminTopbarV2">
+      <PlatformBrand context="Central administrativa · Ciclo 2027" />
+      <div className="adminHeaderActions">
+        <button className="smallButton adminPasswordButton" type="button" aria-haspopup="dialog" onClick={onChangePassword}>Alterar senha</button>
+        <button className="smallButton adminPasswordButton" type="button" aria-haspopup="dialog" onClick={onResetUserPassword}>Redefinir senha de usuário</button>
+        <div className="notificationHub"><button className="notificationBell" type="button" aria-label={`${notifications.length} notificações`} aria-expanded={notificationsOpen} onClick={()=>setNotificationsOpen(value=>!value)}>🔔{notifications.length>0&&<b>{notifications.length}</b>}</button>{notificationsOpen&&<div className="notificationPanel"><header><strong>Notificações</strong><button type="button" onClick={()=>setNotifications([])}>Limpar</button></header>{notifications.length?notifications.map(item=><button type="button" key={item.id} onClick={()=>{setStatusFilter('');setQuery(item.area||'');setOpenPlan(item.planId);setNotificationsOpen(false)}}><b>{item.message}</b><small>{new Date(item.createdAt).toLocaleString('pt-BR')}</small></button>):<p>Nenhuma notificação nova.</p>}</div>}</div>
+        <button className="logoutButton" onClick={onLogout}>Sair</button>
+      </div>
+    </header>
     <main className="adminPage adminDashboardV2">{error&&<p className="error" role="alert">{error}</p>}{notice&&<p className="authNotice" role="status">{notice}</p>}
       <header className="adminHeroV2"><div><p className="kicker">Visão operacional · Ciclo 2027</p><h1>Central de LNTs</h1><p>Acompanhe envios, gargalos e cobertura dos setores em um só lugar.</p></div><button className="refreshButton" type="button" onClick={load}>↻ Atualizar dados</button></header>
       <section className="adminKpisV2" aria-label="Indicadores"><article><span className="kpiIcon pending">!</span><div><small>Aguardando revisão</small><b>{pending.length}</b><em>Exigem ação</em></div></article><article><span className="kpiIcon late">◷</span><div><small>Há mais de 3 dias</small><b>{overdue}</b><em>{overdue?'Priorize agora':'Tudo em dia'}</em></div></article><article><span className="kpiIcon approved">✓</span><div><small>Aprovadas</small><b>{approved.length}</b><em>Concluídas</em></div></article><article><span className="kpiIcon coverage">◎</span><div><small>Cobertura de setores</small><b>{coverage}%</b><em>{trainings} treinamentos</em></div></article></section>
@@ -539,15 +570,29 @@ function AdminPortalV2({ onLogout }) {
 }
 
 const routeFor=role=>role==='admin'?'/admin':'/usuario'
-export default function App(){
+function AuthenticatedApp(){
   const [session,setSession]=useState(null), [loading,setLoading]=useState(true), [path,setPath]=useState(window.location.pathname)
-  useEffect(()=>{if(!supabase){setLoading(false);return}supabase.auth.getSession().then(async({data})=>{if(data.session){const profile=await getCurrentProfile(data.session.user.id);setSession({auth:data.session,role:profile.role})}}).catch(()=>supabase.auth.signOut()).finally(()=>setLoading(false));const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{if(!next)setSession(null)});return()=>subscription.unsubscribe()},[])
+  const [passwordDialog, setPasswordDialog] = useState(null)
+  useEffect(()=>{if(!supabase){setLoading(false);return}supabase.auth.getSession().then(async({data})=>{if(data.session){const profile=await getCurrentProfile(data.session.user.id);setSession({auth:data.session,role:profile.role})}}).catch(()=>supabase.auth.signOut()).finally(()=>setLoading(false));const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{if(!next){setSession(null);setPasswordDialog(null)}});return()=>subscription.unsubscribe()},[])
   useEffect(()=>{const sync=()=>setPath(window.location.pathname);window.addEventListener('popstate',sync);return()=>window.removeEventListener('popstate',sync)},[])
   useEffect(()=>{if(loading)return;const expected=session?routeFor(session.role):'/login';if(path!==expected){window.history.replaceState({},'',expected);setPath(expected)}},[session,path,loading])
   const login=async(role,email,password)=>{if(!supabase)throw new Error('Configure as variáveis do Supabase no arquivo .env.');const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw new Error('E-mail ou senha inválidos.');const profile=await getCurrentProfile(data.user.id);if(profile.role!==role){await supabase.auth.signOut();throw new Error(`Esta conta não possui perfil de ${role==='admin'?'administrador':'usuário'}.`)}setSession({auth:data.session,role:profile.role})}
   const signUp=async(name,email,password)=>{if(!supabase)throw new Error('Configure as variáveis do Supabase no arquivo .env.');const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:name.trim()}}});if(error){const message=error.message||'';if(message==='User already registered')throw new Error('Este e-mail já está cadastrado.');if(/email signups are disabled|signup is disabled/i.test(message))throw new Error('O cadastro por e-mail está desativado no Supabase. Peça ao administrador para ativar Email e permitir novos cadastros.');if(/email rate limit exceeded|over_email_send_rate_limit/i.test(message))throw new Error('Limite temporário de e-mails atingido no Supabase. Aguarde antes de tentar novamente ou desative a confirmação de e-mail; para produção, configure um SMTP próprio.');throw new Error(message)}if(!data.session)throw new Error('A confirmação de e-mail ainda está ativada no Supabase. Desative “Confirm email” para permitir acesso imediato.');const profile=await getCurrentProfile(data.user.id);setSession({auth:data.session,role:profile.role});return 'Conta criada e acesso liberado.'}
-  const logout=async()=>{await supabase?.auth.signOut();setSession(null)}
+  const logout=async()=>{await supabase?.auth.signOut();setSession(null);setPasswordDialog(null)}
   if(loading)return <main className="loadingState">Carregando sessão...</main>
   if(!session)return <Login onLogin={login} onSignUp={signUp} configError={isSupabaseConfigured?'':'Configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no arquivo .env.'}/>
-  return session.role==='admin'?<AdminPortalV2 onLogout={logout}/>:<UserPortalV2 onLogout={logout}/>
+  const openOwnPassword = () => setPasswordDialog('own')
+  return <>
+    {session.role === 'admin'
+      ? <AdminPortalV2 onLogout={logout} onChangePassword={openOwnPassword} onResetUserPassword={() => setPasswordDialog('admin')} />
+      : <UserPortalV2 onLogout={logout} onChangePassword={openOwnPassword} />}
+    {passwordDialog && <PasswordDialog mode={passwordDialog} onClose={() => setPasswordDialog(null)} />}
+  </>
+}
+
+export default function App() {
+  if (isPasswordRecovery) {
+    return <main className="authPage"><PlatformBrand className="authBrand" /><PasswordRecovery /></main>
+  }
+  return <AuthenticatedApp />
 }

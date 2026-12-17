@@ -2,16 +2,97 @@ import { createClient } from '@supabase/supabase-js'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+const authLocation = new URL(window.location.href)
+export const isPasswordRecovery = authLocation.searchParams.get('recuperar') === '1'
+  || new URLSearchParams(authLocation.hash.slice(1)).get('type') === 'recovery'
 
 export const isSupabaseConfigured = Boolean(url && anonKey)
 export const supabase = isSupabaseConfigured
-  ? createClient(url, anonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
+  ? createClient(url, anonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: !isPasswordRecovery } })
+  : null
+
+// Keep recovery sessions in the current tab and out of the signed-in portals.
+export const recoveryAuth = isSupabaseConfigured && isPasswordRecovery
+  ? createClient(url, anonKey, {
+      auth: {
+        storage: window.sessionStorage,
+        storageKey: 'lnt-password-recovery',
+        persistSession: true,
+        autoRefreshToken: false,
+        detectSessionInUrl: (_url, params) => params.type === 'recovery'
+          || Boolean(params.error || params.error_code),
+      },
+    }).auth
   : null
 
 export async function getCurrentProfile(userId) {
   const { data, error } = await supabase.from('profiles').select('id, full_name, role').eq('id', userId).single()
   if (error) throw error
   return data
+}
+
+export async function changeOwnPassword(currentPassword, password) {
+  const { data: { user }, error } = await supabase.auth.getUser()
+  if (error || !user?.email) throw new Error('Entre novamente para alterar sua senha.')
+
+  // Verify the current password without replacing the session used by the portal.
+  const verifier = createClient(url, anonKey, {
+    auth: {
+      storageKey: 'lnt-password-verification',
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  })
+  const { data: verified, error: verificationError } = await verifier.auth.signInWithPassword({
+    email: user.email,
+    password: currentPassword,
+  })
+  if (verificationError || verified.user?.id !== user.id) {
+    if (verified.session) await verifier.auth.signOut({ scope: 'local' })
+    if (verificationError?.code === 'invalid_credentials') throw new Error('A senha atual está incorreta.')
+    if (verificationError?.status === 429) throw new Error('Muitas tentativas. Aguarde alguns instantes e tente novamente.')
+    throw new Error('Não foi possível confirmar a senha atual. Tente novamente.')
+  }
+
+  try {
+    const { data: { session } } = await supabase.auth.getSession()
+    if (session?.user.id !== user.id) throw new Error('A sessão mudou. Entre novamente para alterar sua senha.')
+
+    const { error: updateError } = await supabase.auth.updateUser({
+      current_password: currentPassword,
+      password,
+    })
+    if (updateError?.code === 'current_password_mismatch') throw new Error('A senha atual está incorreta.')
+    if (updateError?.code === 'reauthentication_needed') throw new Error('Saia e entre novamente antes de alterar sua senha.')
+    if (updateError?.code === 'same_password') throw new Error('Escolha uma senha diferente da atual.')
+    if (updateError?.code === 'weak_password') throw new Error('A nova senha não atende às regras de segurança. Escolha outra.')
+    if (updateError) throw new Error('Não foi possível alterar a senha. Tente novamente.')
+  } finally {
+    await verifier.auth.signOut({ scope: 'local' })
+  }
+}
+
+export async function manageUserPassword(body) {
+  const { data, error } = await supabase.functions.invoke('manage-user-password', { body })
+  if (!error) return data
+
+  const response = error.context
+  if (response instanceof Response) {
+    const result = await response.json().catch(() => null)
+    if (typeof result?.error === 'string') throw new Error(result.error)
+    if (response.status === 401) throw new Error('Entre novamente para gerenciar senhas.')
+    if (response.status === 404) throw new Error('A redefinição de senhas ainda não está disponível neste ambiente.')
+  }
+  throw new Error('Não foi possível acessar a redefinição de senhas. Tente novamente.')
+}
+
+export async function requestPasswordRecovery(email) {
+  const redirectTo = new URL('/login?recuperar=1', window.location.origin).href
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo })
+  if (!error || error.code === 'user_not_found' || error.code === 'email_address_not_authorized') return
+  if (error.status === 429) throw new Error('Muitas solicitações. Aguarde alguns instantes e tente novamente.')
+  throw new Error('Não foi possível solicitar o link. Tente novamente.')
 }
 
 export async function listTrainings() {

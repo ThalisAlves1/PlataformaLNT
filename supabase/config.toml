@@ -1,0 +1,4 @@
+project_id = "trilha-lnt-anual"
+
+[functions.manage-user-password]
+verify_jwt = true
