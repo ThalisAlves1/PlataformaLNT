@@ -1,0 +1,102 @@
+.adminViewSwitch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.adminViewSwitch button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+  color: var(--cyan-dark);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.adminViewSwitch button[aria-pressed="true"] {
+  border-color: var(--cyan-dark);
+  background: var(--cyan-dark);
+  color: #fff;
+}
+
+.submittedOverviewHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.submittedOverviewHeader .queueTitle p {
+  margin-bottom: 0;
+}
+
+.submittedOverviewHeader button:disabled {
+  border-color: var(--line);
+  color: var(--muted);
+  cursor: default;
+}
+
+.submittedTableScroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.adminViewSwitch button:focus-visible,
+.submittedOverview button:focus-visible,
+.submittedTableScroll:focus-visible,
+.adminQueueV2 .reviewButton:focus {
+  outline: 2px solid var(--cyan-dark);
+  outline-offset: 2px;
+}
+
+.submittedTable {
+  width: 100%;
+  min-width: 690px;
+  border-collapse: collapse;
+  color: #173b43;
+  font-size: 13px;
+}
+
+.submittedTable th,
+.submittedTable td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.submittedTable thead {
+  background: #f7fbfb;
+}
+
+.submittedTable .submittedSector th {
+  background: #eaf8f9;
+  color: var(--cyan-dark);
+}
+
+.submittedTable small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+}
+
+.submittedTable .submittedSector small {
+  display: inline-block;
+  margin: 0 0 0 12px;
+}
+
+.submittedTable .reviewButton,
+.submittedOverviewHeader .pdfButton {
+  min-height: 44px;
+}
+
+.submittedTable tbody:last-child tr:last-child > * {
+  border-bottom: 0;
+}

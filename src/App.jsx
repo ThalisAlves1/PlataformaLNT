@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { approvePlan, createPlan, getCurrentProfile, isPasswordRecovery, isSupabaseConfigured, listOwnPlansWithMessages, listPlansForReview, listTrainings, resubmitCorrectedTrainings, returnPlanForRevision, returnReviewedPlan, sendReviewMessage, submitPlansForReview, supabase } from './lib/supabase'
 import ClonePlan from './components/ClonePlan'
 import TrainingReviewList from './components/TrainingReviewList'
+import SubmittedPlansOverview, { matchesPlanSearch, normalizeSearch } from './components/SubmittedPlansOverview'
 import PasswordDialog from './components/PasswordDialog'
 import { PasswordRecovery, RecoveryRequest } from './components/PasswordRecovery'
 
@@ -414,10 +415,12 @@ function AdminConversations({ plans, onSend }) {
 function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
   const [plans,setPlans]=useState([])
   const [loading,setLoading]=useState(true)
+  const [loadError,setLoadError]=useState('')
   const [error,setError]=useState('')
   const [notice,setNotice]=useState('')
   const [notifications,setNotifications]=useState([])
   const [notificationsOpen,setNotificationsOpen]=useState(false)
+  const [showOverview,setShowOverview]=useState(true)
   const [openPlan,setOpenPlan]=useState(null)
   const [query,setQuery]=useState('')
   const [areaFilter,setAreaFilter]=useState('')
@@ -427,6 +430,22 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
   const [stagedReturns,setStagedReturns]=useState({})
   const [reviewedReturn,setReviewedReturn]=useState(null)
   const seenPending=useRef(new Set())
+  const reviewTarget=useRef(null)
+
+  const openPlanReview = planId => {
+    reviewTarget.current = planId
+    setShowOverview(false)
+    setOpenPlan(planId)
+  }
+
+  useEffect(() => {
+    if (showOverview || !openPlan || reviewTarget.current !== openPlan) return
+    const target = document.getElementById(`review-plan-${openPlan}`)
+    if (target) {
+      reviewTarget.current = null
+      target.focus()
+    }
+  }, [openPlan, showOverview, plans])
 
   const stageTrainingReturn = (key, trainingId, reason) => {
     setStagedReturns(current => {
@@ -460,7 +479,7 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
     }
   }
 
-  const load=()=>listPlansForReview().then(data=>{setPlans(data);return data}).catch(value=>{setError(value.message);return null}).finally(()=>setLoading(false))
+  const load=()=>listPlansForReview().then(data=>{setPlans(data);setLoadError('');return data}).catch(value=>{setLoadError(`Não foi possível carregar as LNTs. ${value.message}`);return null}).finally(()=>setLoading(false))
 
   useEffect(()=>{let active=true;const register=(plan,message)=>{const item={id:`${plan.id}-${Date.now()}`,planId:plan.id,area:plan.area,section:plan.section,message,createdAt:new Date().toISOString()};setNotifications(current=>[item,...current].slice(0,20));setNotice(message)};const refresh=async(show=false)=>{const data=await load();if(!active||!data)return;const pending=data.filter(plan=>plan.status==='Aguardando revisão');const fresh=pending.filter(plan=>!seenPending.current.has(plan.id));seenPending.current=new Set(pending.map(plan=>plan.id));if(show&&fresh.length)fresh.forEach(plan=>register(plan,`Nova LNT: ${plan.area}${plan.section?` · ${plan.section}`:''}`))};refresh(false);const channel=supabase?.channel('admin-dashboard-v2').on('postgres_changes',{event:'UPDATE',schema:'public',table:'plans'},payload=>{if(payload.new?.status==='Aguardando revisão'){register(payload.new,`Nova LNT enviada: ${payload.new.area||'setor não informado'}`);refresh(false)}}).subscribe();const timer=window.setInterval(()=>refresh(true),30000);return()=>{active=false;window.clearInterval(timer);if(channel)supabase.removeChannel(channel)}},[])
   useEffect(()=>{if(!notice)return;const timer=window.setTimeout(()=>setNotice(''),8000);return()=>window.clearTimeout(timer)},[notice])
@@ -475,10 +494,14 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
   const trainings=plans.reduce((total,plan)=>total+(plan.trainings?.length||0),0)
   const overdue=pending.filter(plan=>Date.now()-new Date(plan.submitted_at||plan.created_at).getTime()>3*86400000).length
   const coverage=Math.round((new Set(plans.map(plan=>plan.area).filter(Boolean)).size/sectors.length)*100)||0
-  const normalizedQuery=query.trim().toLocaleLowerCase('pt-BR')
+  const filterAreas = showOverview
+    ? areas.filter(area => plans.some(plan => plan.area === area && plan.status !== 'Em elaboração'))
+    : areas
+  const normalizedQuery=normalizeSearch(query.trim())
   const filtered=plans.filter(plan=>{
-    const searchable=[plan.area,plan.section,plan.manager,plan.protocol,plan.profiles?.full_name,...(plan.trainings||[]).map(item=>item.topic)].filter(Boolean).join(' ').toLocaleLowerCase('pt-BR')
-    return (!normalizedQuery||searchable.includes(normalizedQuery))&&(!areaFilter||plan.area===areaFilter)&&(!statusFilter||plan.status===statusFilter)&&(!priorityFilter||(plan.trainings||[]).some(item=>item.priority===priorityFilter))
+    const matchesQuery = !normalizedQuery || matchesPlanSearch(plan, normalizedQuery)
+      || plan.trainings?.some(item => normalizeSearch(item.topic || '').includes(normalizedQuery))
+    return matchesQuery&&(!areaFilter||plan.area===areaFilter)&&(!statusFilter||plan.status===statusFilter)&&(!priorityFilter||(plan.trainings||[]).some(item=>item.priority===priorityFilter))
   })
 
   return <><div className="hospitalBar"/><div className="shell adminShellV2">
@@ -487,18 +510,36 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
       <div className="adminHeaderActions">
         <button className="smallButton adminPasswordButton" type="button" aria-haspopup="dialog" onClick={onChangePassword}>Alterar senha</button>
         <button className="smallButton adminPasswordButton" type="button" aria-haspopup="dialog" onClick={onResetUserPassword}>Redefinir senha de usuário</button>
-        <div className="notificationHub"><button className="notificationBell" type="button" aria-label={`${notifications.length} notificações`} aria-expanded={notificationsOpen} onClick={()=>setNotificationsOpen(value=>!value)}>🔔{notifications.length>0&&<b>{notifications.length}</b>}</button>{notificationsOpen&&<div className="notificationPanel"><header><strong>Notificações</strong><button type="button" onClick={()=>setNotifications([])}>Limpar</button></header>{notifications.length?notifications.map(item=><button type="button" key={item.id} onClick={()=>{setStatusFilter('');setQuery(item.area||'');setOpenPlan(item.planId);setNotificationsOpen(false)}}><b>{item.message}</b><small>{new Date(item.createdAt).toLocaleString('pt-BR')}</small></button>):<p>Nenhuma notificação nova.</p>}</div>}</div>
+        <div className="notificationHub"><button className="notificationBell" type="button" aria-label={`${notifications.length} notificações`} aria-expanded={notificationsOpen} onClick={()=>setNotificationsOpen(value=>!value)}>🔔{notifications.length>0&&<b>{notifications.length}</b>}</button>{notificationsOpen&&<div className="notificationPanel"><header><strong>Notificações</strong><button type="button" onClick={()=>setNotifications([])}>Limpar</button></header>{notifications.length?notifications.map(item=><button type="button" key={item.id} onClick={()=>{setStatusFilter('');setAreaFilter('');setPriorityFilter('');setQuery(item.area||'');openPlanReview(item.planId);setNotificationsOpen(false)}}><b>{item.message}</b><small>{new Date(item.createdAt).toLocaleString('pt-BR')}</small></button>):<p>Nenhuma notificação nova.</p>}</div>}</div>
         <button className="logoutButton" onClick={onLogout}>Sair</button>
       </div>
     </header>
-    <main className="adminPage adminDashboardV2">{error&&<p className="error" role="alert">{error}</p>}{notice&&<p className="authNotice" role="status">{notice}</p>}
+    <main className="adminPage adminDashboardV2">{error&&<p className="error" role="alert">{error}</p>}{loadError&&<p className="error" role="alert">{loadError}</p>}{notice&&<p className="authNotice" role="status">{notice}</p>}
       <header className="adminHeroV2"><div><p className="kicker">Visão operacional · Ciclo 2027</p><h1>Central de LNTs</h1><p>Acompanhe envios, gargalos e cobertura dos setores em um só lugar.</p></div><button className="refreshButton" type="button" onClick={load}>↻ Atualizar dados</button></header>
       <section className="adminKpisV2" aria-label="Indicadores"><article><span className="kpiIcon pending">!</span><div><small>Aguardando revisão</small><b>{pending.length}</b><em>Exigem ação</em></div></article><article><span className="kpiIcon late">◷</span><div><small>Há mais de 3 dias</small><b>{overdue}</b><em>{overdue?'Priorize agora':'Tudo em dia'}</em></div></article><article><span className="kpiIcon approved">✓</span><div><small>Aprovadas</small><b>{approved.length}</b><em>Concluídas</em></div></article><article><span className="kpiIcon coverage">◎</span><div><small>Cobertura de setores</small><b>{coverage}%</b><em>{trainings} treinamentos</em></div></article></section>
-      <section className="adminFiltersV2" aria-label="Filtros da fila"><label className="adminSearch"><span>Buscar</span><input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Gestor, protocolo, setor ou tema"/></label><label><span>Setor</span><select value={areaFilter} onChange={event=>setAreaFilter(event.target.value)}><option value="">Todos</option>{areas.map(area=><option key={area}>{area}</option>)}</select></label><label><span>Status</span><select value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}><option value="">Todos</option><option>Aguardando revisão</option><option>Devolvido</option><option>Aprovado</option><option>Em elaboração</option></select></label><label><span>Prioridade</span><select value={priorityFilter} onChange={event=>setPriorityFilter(event.target.value)}><option value="">Todas</option>{priorities.map(priority=><option key={priority}>{priority}</option>)}</select></label><button type="button" onClick={()=>{setQuery('');setAreaFilter('');setStatusFilter('Aguardando revisão');setPriorityFilter('')}}>Limpar filtros</button></section>
-      <section className="coverageStrip"><div><b>{areas.length} de {sectors.length} setores</b><span>já possuem LNT cadastrada</span></div><div className="coverageTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={coverage}><i style={{width:`${coverage}%`}}/></div></section>
       <ClonePlan plans={plans} sectors={sectors} sections={sections} admin onCloned={async()=>{setStatusFilter('Aguardando revisão');setAreaFilter('');setQuery('');setPriorityFilter('');await load()}}/>
-      <AdminConversations plans={plans.filter(plan=>plan.status==='Devolvido')} onSend={replyToManager}/>
-      <section className="reviewQueue adminQueueV2">
+      <div className="adminViewSwitch" role="group" aria-label="Visualização das LNTs">
+        <button type="button" aria-pressed={showOverview} onClick={() => {
+          if (statusFilter === 'Em elaboração') setStatusFilter('Aguardando revisão')
+          if (areaFilter && !plans.some(plan => plan.area === areaFilter && plan.status !== 'Em elaboração')) setAreaFilter('')
+          setShowOverview(true)
+        }}>Consolidado</button>
+        <button type="button" aria-pressed={!showOverview} onClick={() => setShowOverview(false)}>Por LNT</button>
+      </div>
+      <section className="adminFiltersV2" aria-label="Filtros das LNTs">
+        <label className="adminSearch"><span>Buscar</span><input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Gestor, protocolo, setor ou tema"/></label>
+        <label><span>Setor</span><select value={areaFilter} onChange={event=>setAreaFilter(event.target.value)}><option value="">Todos os setores</option>{filterAreas.map(area=><option key={area}>{area}</option>)}</select></label>
+        <label><span>Status</span><select value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}>
+          <option value="">{showOverview ? 'Todos os envios' : 'Todos'}</option>
+          <option>Aguardando revisão</option><option>Devolvido</option><option>Aprovado</option>
+          {!showOverview && <option>Em elaboração</option>}
+        </select></label>
+        <label><span>Prioridade</span><select value={priorityFilter} onChange={event=>setPriorityFilter(event.target.value)}><option value="">Todas</option>{priorities.map(priority=><option key={priority}>{priority}</option>)}</select></label>
+        <button type="button" onClick={()=>{setQuery('');setAreaFilter('');setStatusFilter('');setPriorityFilter('')}}>Limpar filtros</button>
+      </section>
+      {showOverview ? <SubmittedPlansOverview plans={plans} loading={loading} loadError={loadError} query={query}
+        area={areaFilter} status={statusFilter} priority={priorityFilter} onReview={openPlanReview} /> :
+        <section className="reviewQueue adminQueueV2">
         <div className="queueTitle">
           <h2>Fila de trabalho</h2>
           <p>{filtered.length} resultado{filtered.length===1?'':'s'} · ordenados do mais recente</p>
@@ -519,7 +560,7 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
                 <p>{plan.section || 'Seção não informada'} · {plan.profiles?.full_name || plan.manager}</p>
                 <small>Protocolo {plan.protocol || 'em geração'} · {plan.trainings?.length || 0} treinamentos {plan.status === 'Aguardando revisão' && <>· há {age} dia{age === 1 ? '' : 's'}</>}</small>
               </div>
-              <button type="button" className="reviewButton" aria-expanded={isOpen} onClick={() => setOpenPlan(isOpen ? null : plan.id)}>
+              <button type="button" id={`review-plan-${plan.id}`} className="reviewButton" aria-expanded={isOpen} onClick={() => setOpenPlan(isOpen ? null : plan.id)}>
                 {isOpen ? 'Fechar' : 'Analisar LNT'}
               </button>
             </div>
@@ -567,8 +608,10 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
               </div>}
             </div>}
           </article>
-        }) : <div className="emptyState"><b>Nenhuma LNT encontrada</b><span>Ajuste os filtros ou aguarde novos envios.</span></div>}
-      </section>
+        }) : !loadError && <div className="emptyState"><b>Nenhuma LNT encontrada</b><span>Ajuste os filtros ou aguarde novos envios.</span></div>}
+      </section>}
+      <section className="coverageStrip"><div><b>{areas.length} de {sectors.length} setores</b><span>já possuem LNT cadastrada</span></div><div className="coverageTrack" role="progressbar" aria-label="Cobertura de setores" aria-valuemin="0" aria-valuemax="100" aria-valuenow={coverage}><i style={{width:`${coverage}%`}}/></div></section>
+      <AdminConversations plans={plans.filter(plan=>plan.status==='Devolvido')} onSend={replyToManager}/>
     </main></div></>
 }
 

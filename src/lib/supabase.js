@@ -163,9 +163,18 @@ export async function submitPlansForReview() {
 }
 
 export async function listPlansForReview() {
-  const { data, error } = await supabase.from('plans').select('*, profiles!plans_user_id_fkey(full_name), trainings(*), review_messages(*, profiles!review_messages_author_id_fkey(full_name, role))').order('created_at', { ascending: false })
-  if (error) throw error
-  return data
+  const plans = []
+  const pageSize = 200
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase.from('plans')
+      .select('*, profiles!plans_user_id_fkey(full_name), trainings(*), review_messages(*, profiles!review_messages_author_id_fkey(full_name, role))')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(offset, offset + pageSize - 1)
+    if (error) throw error
+    plans.push(...data)
+    if (data.length < pageSize) return plans
+  }
 }
 
 export async function approvePlan(planId) {
