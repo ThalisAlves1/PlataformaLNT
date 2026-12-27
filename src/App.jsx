@@ -424,7 +424,7 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
   const [openPlan,setOpenPlan]=useState(null)
   const [query,setQuery]=useState('')
   const [areaFilter,setAreaFilter]=useState('')
-  const [statusFilter,setStatusFilter]=useState('Aguardando revisão')
+  const [statusFilter,setStatusFilter]=useState('')
   const [priorityFilter,setPriorityFilter]=useState('')
   const [returnReasons,setReturnReasons]=useState({})
   const [stagedReturns,setStagedReturns]=useState({})
@@ -520,10 +520,10 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
       <ClonePlan plans={plans} sectors={sectors} sections={sections} admin onCloned={async()=>{setStatusFilter('Aguardando revisão');setAreaFilter('');setQuery('');setPriorityFilter('');await load()}}/>
       <div className="adminViewSwitch" role="group" aria-label="Visualização das LNTs">
         <button type="button" aria-pressed={showOverview} onClick={() => {
-          if (statusFilter === 'Em elaboração') setStatusFilter('Aguardando revisão')
+          if (statusFilter === 'Em elaboração') setStatusFilter('')
           if (areaFilter && !plans.some(plan => plan.area === areaFilter && plan.status !== 'Em elaboração')) setAreaFilter('')
           setShowOverview(true)
-        }}>Consolidado</button>
+        }}>Consolidado e calendário</button>
         <button type="button" aria-pressed={!showOverview} onClick={() => setShowOverview(false)}>Por LNT</button>
       </div>
       <section className="adminFiltersV2" aria-label="Filtros das LNTs">

@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import Calendar from './Calendar'
 import './submitted-plans-overview.css'
 
 export const normalizeSearch = value => value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR')
@@ -41,7 +42,7 @@ export default function SubmittedPlansOverview({ plans, loading, loadError, quer
         const planMatches = !term || matchesPlanSearch(plan, term)
         const trainings = plan.trainings?.length ? plan.trainings : [null]
         return trainings.filter(training =>
-          (planMatches || normalizeSearch(training?.topic || '').includes(term)) && (!priority || training?.priority === priority)
+          (planMatches || normalizeSearch(training?.topic || '').includes(term) || normalizeSearch(training?.responsible || '').includes(term)) && (!priority || training?.priority === priority)
         ).map(training => ({ plan, training }))
       })
   }, [plans, query, area, status, priority])
@@ -64,6 +65,7 @@ export default function SubmittedPlansOverview({ plans, loading, loadError, quer
       </div>
       <button className="pdfButton" type="button" disabled={loading || Boolean(loadError) || !rows.length} onClick={() => downloadCsv(groups.flatMap(([, areaRows]) => areaRows))}>Baixar CSV</button>
     </header>
+    {!loading && rows.length > 0 && <Calendar rows={rows} />}
     {!loading && (rows.length ? <div className="submittedTableScroll" role="region" aria-label="Treinamentos das LNTs enviadas" tabIndex={0}>
       <table className="submittedTable">
         <thead><tr>

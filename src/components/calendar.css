@@ -1,0 +1,16 @@
+﻿.lntCalendar{padding:18px;margin:16px 0;border:1px solid #d7e5eb;border-radius:16px;color:#173951;background:white}
+.lntControls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:16px}
+.lntControls h3{margin:0 auto 0 0}
+.lntControls select{width:auto;max-width:100%;padding:9px;border:1px solid #cadde4;border-radius:9px;color:inherit;background:white}
+.lntBody{display:flex;gap:20px;flex-wrap:wrap}
+.lntDays{flex:1 1 340px;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;align-content:start;font-size:12px}
+.lntCalendar button{border:none;border-radius:8px;background:#d8f3ee;color:#00665e;font-weight:700;cursor:pointer;padding:6px}
+.lntDays button{min-height:46px;padding:2px;min-width:0}
+.lntDays button:disabled{background:#f5f8fa;color:#768793;cursor:default}
+.lntDays button[aria-pressed=true],.lntCalendar button:enabled:hover{background:#006b63;color:white}
+.lntDays small{display:block;font-size:11px}
+.lntAgenda{flex:1.4 1 320px;min-width:0;max-height:324px;overflow:auto;font-size:13px;overflow-wrap:anywhere}
+.lntAgenda>div:first-child{position:sticky;top:0;background:white;padding:6px 0}
+.lntEntry{display:grid;gap:4px;padding:12px 0;border-top:1px solid #dce8ed}
+.lntEntry b{color:#006b63;font-size:12px}
+.lntEntry strong{font-size:15px}
