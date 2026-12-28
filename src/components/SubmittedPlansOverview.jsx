@@ -36,7 +36,7 @@ export default function SubmittedPlansOverview({ plans, loading, loadError, quer
   const rows = useMemo(() => {
     const term = normalizeSearch(query.trim())
     return plans
-      .filter(plan => plan.status !== 'Em elaboração' && (!status || plan.status === status) && (!area || plan.area === area))
+      .filter(plan => !['Em elaboração','Substituído'].includes(plan.status) && (!status || plan.status === status) && (!area || plan.area === area))
       .sort((first, second) => new Date(second.submitted_at || second.created_at) - new Date(first.submitted_at || first.created_at))
       .flatMap(plan => {
         const planMatches = !term || matchesPlanSearch(plan, term)

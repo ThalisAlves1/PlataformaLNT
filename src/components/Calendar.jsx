@@ -1,5 +1,6 @@
 ﻿import { useState } from 'react'
 import './calendar.css'
+import { calendarPdf } from '../lib/calendarPdf'
 
 const localDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' })
 const monthLabel = key => new Date(key + '-01T12:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
@@ -26,6 +27,9 @@ export default function Calendar({ rows }) {
   const counts = new Map()
   for (const e of list) counts.set(e.date, (counts.get(e.date) || 0) + 1)
   const active = day && counts.has(day) ? day : ''
+  const visible = list.filter(e => !active || active===e.date)
+  const save = (items, period) => calendarPdf(items, bySubmission).save(
+    `Calendario-HUSF-${bySubmission ? 'envios' : 'treinamentos'}-${period}.pdf`)
   return <div className="lntCalendar">
     <div className="lntControls">
       <h3>Calendário de LNTs</h3>
@@ -40,6 +44,10 @@ export default function Calendar({ rows }) {
       <select aria-label="Mês com registros" value={month} onChange={e => {select(e.target.value); setDay('')}}>
         {months.map(m => <option key={m} value={m}>{m === 'undated' ? 'Sem data' : monthLabel(m)}</option>)}
       </select>
+      <button type="button" onClick={() => save(entries, 'geral')}>PDF de todos os meses</button>
+      <button type="button" onClick={() => save(visible, active || (dated ? month : 'sem-data'))}>
+        {active ? 'PDF do dia' : dated ? 'PDF do mês' : 'PDF sem data'}
+      </button>
     </div>
     <div className="lntBody">
       {dated && <div className="lntDays">
@@ -55,7 +63,7 @@ export default function Calendar({ rows }) {
       <div className="lntAgenda">
         <div aria-live="polite">{active ? <button type="button" onClick={() => setDay('')}>Ver mês inteiro</button> :
           dated ? 'Selecione um dia para filtrar a agenda' : 'Sem data informada'} · {active ? counts.get(active) : list.length} registro(s)</div>
-        {list.filter(e => !active || active===e.date).map(({plan,training,date}) =>
+        {visible.map(({plan,training,date}) =>
           <div className="lntEntry" key={plan.id + '/' + training?.id}>
             <b>{date && date.split('-').reverse().join('/') + ' · '}{plan.area}{plan.section && ' / ' + plan.section}</b>
             <strong>{training?.topic || 'Tema não informado'}</strong>

@@ -1,0 +1,65 @@
+﻿body:has(.adminShellV2){background:#f2f6f8}
+.adminShellV2 .adminDashboardV2{padding-top:0}
+.adminDashboardV2 [hidden]{display:none!important}
+.adminShellV2 .adminTopbarV2{position:relative;z-index:12}
+.centralTitle,.workTitle{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+.centralTitle{padding:20px 0 18px}
+.centralTitle span,.metricInfo small{color:#006e70;font-size:11px;font-weight:800;letter-spacing:1.7px}
+.adminDashboardV2 .centralTitle h1{font-size:clamp(26px,3vw,36px);line-height:1.15;letter-spacing:-1px;color:#12394b;margin:6px 0 0}
+.adminDashboardV2 .taskNav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px;gap:4px;background:white;border:1px solid #d6e4e8;border-radius:16px;box-shadow:0 4px 12px #17394809;position:sticky;top:6px;z-index:8;margin:0 0 20px}
+.taskNav button{border:none;border-radius:11px;background:transparent;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;min-height:48px;color:#305263;font:inherit;font-size:14px;font-weight:700}
+.taskNav svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px;flex:none}
+.taskNav button:hover{background:#eef7f7}
+.taskNav button[aria-current]{background:#006e72;color:white;box-shadow:0 3px 6px #00484e22}
+.adminDashboardV2 :focus-visible,.metricInfo button:focus-visible{outline:3px solid #e28f18;outline-offset:3px}
+.adminDashboardV2 :is(button,select,input,textarea){scroll-margin-top:100px}
+.centralNumbers,.director .directorStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:14px 0 22px}
+.centralNumbers article,.adminDashboardV2 .directorStats>div{background:white;border:1px solid #dbe7eb;border-radius:15px;padding:16px 18px;color:#24485a;font-size:14px;line-height:1.45;font-weight:600;box-shadow:0 3px 10px #11384305;min-width:0;overflow-wrap:anywhere}
+.centralNumbers article{border-top:3px solid #437ba3}
+.centralNumbers article:nth-child(2){border-top-color:#ce8437}
+.centralNumbers article:nth-child(3){border-top-color:#269479}
+.centralNumbers article:last-child{border-top-color:#117784}
+.centralNumbers b,.director .directorStats strong{display:block;font-weight:750;font-size:28px;color:#123749;line-height:1.25;margin:6px 0 3px;font-variant-numeric:tabular-nums}
+.centralNumbers small{color:#536d78;font-size:13px;font-weight:500}
+.workTitle{margin:18px 0 14px}
+.workTitle .clonePlanPanel{margin:0}
+.workTitle h2,.adminDashboardV2 .director h2{font-size:23px;margin:0;color:#123749;letter-spacing:-.5px}
+.workTitle p,.adminDashboardV2 .director h2+p{color:#456371;font-size:14px;line-height:1.55;margin:5px 0}
+.adminDashboardV2 .director{padding:clamp(16px,2vw,28px);margin:0 0 18px;background:white;border:1px solid #d6e4e8;border-radius:20px;box-shadow:0 6px 20px #11384306}
+.adminDashboardV2 .directorStats>div{background:#f5fafa;border-color:#dcecec}
+.director.tracking .directorStats,.director.reports .directorStats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.director.goals .directorStats{grid-template-columns:repeat(5,minmax(0,1fr))}
+.adminDashboardV2 .directorStats strong{color:#006b6c;font-size:25px}
+.adminDashboardV2 .director .goalFilters{background:#f1f6f8;border-radius:14px;padding:12px 16px;align-items:end}
+.goalFilters label{font-size:13px;font-weight:700;max-width:100%;min-width:0}
+.goalFilters select,.tracking select,.tracking input{min-height:42px;font-size:14px}
+.director .goalTable{border:1px solid #dae7ea;border-radius:12px;max-height:55vh}
+.director .goalTable th{position:sticky;z-index:1;line-height:1.35;font-weight:650;background:#183f50}
+.director .goalTable td,.director .goalTable th{padding:12px;font-size:14px;overflow-wrap:normal}
+.director .goalTable td{overflow-wrap:anywhere}
+.director .goalTable tr:hover{background:#e6f4f2}
+.director.goals .goalTable table{min-width:1120px}
+.director.monthly .goalTable table{min-width:840px}
+.director.monthly .goalTable td:first-child{font-weight:650}
+.director.monthly .goalTable td:nth-child(3){color:#006965}
+.adminDashboardV2 button.metricHelp{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;min-height:0;min-width:0;width:25px;height:25px;border-radius:50%;padding:0;margin:0 0 0 6px;background:#e0f2ef;border:1px solid #95cbc4;color:#00625e;font-size:14px;font-weight:800;cursor:pointer}
+.adminDashboardV2 button.metricHelp:hover{background:#006965;color:white}
+.metricInfo{width:min(460px,92vw);max-height:85vh;overflow:auto;margin:auto;padding:0;border:0;border-radius:22px;color:#183f50;background:white;box-shadow:0 24px 80px #10283744}
+.metricInfo::backdrop{background:#0d263b88;backdrop-filter:blur(3px)}
+.metricInfo>div{padding:clamp(18px,4vw,30px)}
+.metricInfo h2{margin:8px 0;font-size:24px;line-height:1.25}
+.metricInfo h3{font-size:16px;margin:22px 0 4px}
+.metricInfo p{font-size:15px;line-height:1.6;margin:4px 0;color:#345161}
+.metricInfo aside{background:#edf8f6;border-radius:12px;padding:15px;margin:20px 0;color:#00635d}
+.metricInfo button{width:100%;background:#006e72;color:white;padding:12px;font-size:15px;border:0;border-radius:10px;font-weight:700;cursor:pointer}
+@media(max-width:1130px){.director.goals .directorStats{grid-template-columns:repeat(3,minmax(0,1fr))}.taskNav button{flex-direction:column;gap:4px;padding:7px 2px;font-size:13px}}
+@media(max-width:800px){
+ .centralNumbers,.adminDashboardV2 .director .directorStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .centralNumbers article,.adminDashboardV2 .directorStats>div{padding:12px;font-size:13px}
+ .adminDashboardV2 .taskNav{grid-template-columns:repeat(3,minmax(0,1fr));position:static}
+ .workTitle{gap:10px}
+ .centralTitle{gap:10px;padding:12px 0}
+ .goalFilters label,.goalFilters select{width:100%}
+ .adminDashboardV2 .goalTable{max-height:65vh}
+}
+@media(max-width:440px){.adminDashboardV2 .taskNav button{font-size:12px}.centralNumbers small{font-size:12px}.adminDashboardV2 .directorStats strong{font-size:20px}.adminDashboardV2 .director .directorStats{grid-template-columns:1fr}}

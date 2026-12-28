@@ -1,0 +1,11 @@
+﻿.goalFilters{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin:16px 0}
+.goalFilters select{display:block;max-width:100%;padding:9px;border-radius:8px;border:1px solid #b6d4d5;color:#173951;background:white}
+.goalMonths{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:5px;margin-bottom:16px}
+.goalMonths button{background:#edf7f6;color:#175050;padding:8px 3px;margin:0}
+.goalMonths button[aria-pressed=true]{background:#165962;color:white}
+.goalMonths b,.goalMonths progress{display:block;width:100%;accent-color:#008980}
+.goalTable{overflow:auto;max-height:420px}
+.goalTable table{width:100%;border-collapse:collapse;min-width:960px}
+.goalTable th,.goalTable td{text-align:left;padding:10px;border-bottom:1px solid #d6e4e4;max-width:260px;overflow-wrap:anywhere}
+.goalTable th{background:#184359;color:white;position:sticky;top:0}
+.goalTable tr:nth-child(even){background:#f1f8f8}

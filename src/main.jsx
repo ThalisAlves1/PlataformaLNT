@@ -23,6 +23,7 @@ import './saving-page.css'
 import './ona-training-form.css'
 import './app-update.css'
 import './form-refresh.css'
+import './central.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

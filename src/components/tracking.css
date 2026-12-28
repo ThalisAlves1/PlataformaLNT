@@ -1,0 +1,9 @@
+﻿.tracking input,.tracking select{max-width:100%;width:auto;padding:10px;border-radius:8px;border:1px solid #bad4d6;margin:6px;background:white;color:#173951}
+.tracking .directorStats{margin:12px 0}
+.trackList{max-height:440px;overflow:auto}
+.trackList button{display:grid;width:100%;text-align:left;background:#edf6f6;color:#163952;gap:4px;margin-top:6px;overflow-wrap:anywhere;font-weight:400}
+.trackList button:hover{background:#dcf0ef}
+.trackList em{color:#9f390d;font-weight:700}
+.trackEditor fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px;border:0;padding:0;min-width:0}
+.trackEditor label,.trackEditor fieldset>div{display:grid;min-width:0;overflow-wrap:anywhere}
+.trackEditor input,.trackEditor select{min-width:0;margin:4px 0}

@@ -1,4 +1,6 @@
+import {AdminNav,Help} from './components/AdminNav'
 import { useEffect, useRef, useState } from 'react'
+import Executive from './components/Executive'
 import { approvePlan, createPlan, getCurrentProfile, isPasswordRecovery, isSupabaseConfigured, listOwnPlansWithMessages, listPlansForReview, listTrainings, resubmitCorrectedTrainings, returnPlanForRevision, returnReviewedPlan, sendReviewMessage, submitPlansForReview, supabase } from './lib/supabase'
 import ClonePlan from './components/ClonePlan'
 import TrainingReviewList from './components/TrainingReviewList'
@@ -420,7 +422,15 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
   const [notice,setNotice]=useState('')
   const [notifications,setNotifications]=useState([])
   const [notificationsOpen,setNotificationsOpen]=useState(false)
-  const [showOverview,setShowOverview]=useState(true)
+  const [page,setPage]=useState('calendar')
+  const showOverview=page==='calendar'
+  function selectPage(next){
+    if(next==='calendar'){
+      if(statusFilter==='Em elaboração') setStatusFilter('')
+      if(areaFilter&&!plans.some(p=>p.area===areaFilter&&p.status!=='Em elaboração'&&p.status!=='Substituído'))setAreaFilter('')
+    }
+    setPage(next)
+  }
   const [openPlan,setOpenPlan]=useState(null)
   const [query,setQuery]=useState('')
   const [areaFilter,setAreaFilter]=useState('')
@@ -434,7 +444,7 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
 
   const openPlanReview = planId => {
     reviewTarget.current = planId
-    setShowOverview(false)
+    setPage('review')
     setOpenPlan(planId)
   }
 
@@ -491,11 +501,13 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
   const areas=[...new Set(plans.map(plan=>plan.area).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'))
   const pending=plans.filter(plan=>plan.status==='Aguardando revisão')
   const approved=plans.filter(plan=>plan.status==='Aprovado')
-  const trainings=plans.reduce((total,plan)=>total+(plan.trainings?.length||0),0)
+  const submitted=plans.filter(p=>!['Em elaboração','Substituído'].includes(p.status))
+  const submittedAreas=sectors.filter(area=>submitted.some(p=>p.area===area))
+  const trainings=submitted.reduce((total,plan)=>total+(plan.trainings?.length||0),0)
   const overdue=pending.filter(plan=>Date.now()-new Date(plan.submitted_at||plan.created_at).getTime()>3*86400000).length
-  const coverage=Math.round((new Set(plans.map(plan=>plan.area).filter(Boolean)).size/sectors.length)*100)||0
+  const coverage=Math.round((submittedAreas.length/sectors.length)*100)||0
   const filterAreas = showOverview
-    ? areas.filter(area => plans.some(plan => plan.area === area && plan.status !== 'Em elaboração'))
+    ? areas.filter(area => submitted.some(plan => plan.area === area))
     : areas
   const normalizedQuery=normalizeSearch(query.trim())
   const filtered=plans.filter(plan=>{
@@ -515,16 +527,21 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
       </div>
     </header>
     <main className="adminPage adminDashboardV2">{error&&<p className="error" role="alert">{error}</p>}{loadError&&<p className="error" role="alert">{loadError}</p>}{notice&&<p className="authNotice" role="status">{notice}</p>}
-      <header className="adminHeroV2"><div><p className="kicker">Visão operacional · Ciclo 2027</p><h1>Central de LNTs</h1><p>Acompanhe envios, gargalos e cobertura dos setores em um só lugar.</p></div><button className="refreshButton" type="button" onClick={load}>↻ Atualizar dados</button></header>
-      <section className="adminKpisV2" aria-label="Indicadores"><article><span className="kpiIcon pending">!</span><div><small>Aguardando revisão</small><b>{pending.length}</b><em>Exigem ação</em></div></article><article><span className="kpiIcon late">◷</span><div><small>Há mais de 3 dias</small><b>{overdue}</b><em>{overdue?'Priorize agora':'Tudo em dia'}</em></div></article><article><span className="kpiIcon approved">✓</span><div><small>Aprovadas</small><b>{approved.length}</b><em>Concluídas</em></div></article><article><span className="kpiIcon coverage">◎</span><div><small>Cobertura de setores</small><b>{coverage}%</b><em>{trainings} treinamentos</em></div></article></section>
+      <header className="centralTitle"><div><span>EDUCAÇÃO CONTINUADA &nbsp; / &nbsp; CICLO 2027</span>
+        <h1>Central de LNTs</h1></div><button className="refreshButton" type="button" onClick={load}>↻ Atualizar LNTs</button></header>
+      <AdminNav page={page} select={selectPage}/>
+      {!loading && !loadError && <Executive plans={plans} sectors={sectors} page={page} selectPage={selectPage}/>}
+      {loading&&<p role="status">Carregando LNTs…</p>}
+      <div hidden={!['calendar','review'].includes(page)} className="workArea">
+      {!loading&&!loadError&&<section className="centralNumbers" aria-label="Resumo dos envios">{[
+        ['Aguardando revisão',pending.length,'LNTs na fila'],
+        ['Há mais de 3 dias',overdue,'Dentro da fila de revisão'],
+        ['Aprovadas',approved.length,'LNTs com parecer favorável'],
+        ['Adesão dos setores',coverage+'%',submittedAreas.length+' de '+sectors.length+' setores com envio']
+      ].map(([name,value,hint])=><article key={name}><div>{name}<Help name={name}/></div><b>{value}</b><small>{hint}</small></article>)}</section>}
+      <div className="workTitle"><div><h2>{showOverview?'Calendário e envios':'Revisão de LNTs'}</h2>
+        <p>{showOverview?'Selecione um dia para ver a agenda. Os filtros também se aplicam aos arquivos exportados.':'Busque uma LNT e abra a análise para aprovar ou solicitar ajustes.'}</p></div>
       <ClonePlan plans={plans} sectors={sectors} sections={sections} admin onCloned={async()=>{setStatusFilter('Aguardando revisão');setAreaFilter('');setQuery('');setPriorityFilter('');await load()}}/>
-      <div className="adminViewSwitch" role="group" aria-label="Visualização das LNTs">
-        <button type="button" aria-pressed={showOverview} onClick={() => {
-          if (statusFilter === 'Em elaboração') setStatusFilter('')
-          if (areaFilter && !plans.some(plan => plan.area === areaFilter && plan.status !== 'Em elaboração')) setAreaFilter('')
-          setShowOverview(true)
-        }}>Consolidado e calendário</button>
-        <button type="button" aria-pressed={!showOverview} onClick={() => setShowOverview(false)}>Por LNT</button>
       </div>
       <section className="adminFiltersV2" aria-label="Filtros das LNTs">
         <label className="adminSearch"><span>Buscar</span><input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Gestor, protocolo, setor ou tema"/></label>
@@ -610,8 +627,9 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
           </article>
         }) : !loadError && <div className="emptyState"><b>Nenhuma LNT encontrada</b><span>Ajuste os filtros ou aguarde novos envios.</span></div>}
       </section>}
-      <section className="coverageStrip"><div><b>{areas.length} de {sectors.length} setores</b><span>já possuem LNT cadastrada</span></div><div className="coverageTrack" role="progressbar" aria-label="Cobertura de setores" aria-valuemin="0" aria-valuemax="100" aria-valuenow={coverage}><i style={{width:`${coverage}%`}}/></div></section>
+      <section className="coverageStrip"><div><b>{submittedAreas.length} de {sectors.length} setores</b><span>{trainings} treinamentos enviados</span></div><div className="coverageTrack" role="progressbar" aria-label="Cobertura de setores" aria-valuemin="0" aria-valuemax="100" aria-valuenow={coverage}><i style={{width:`${coverage}%`}}/></div></section>
       <AdminConversations plans={plans.filter(plan=>plan.status==='Devolvido')} onSend={replyToManager}/>
+      </div>
     </main></div></>
 }
 

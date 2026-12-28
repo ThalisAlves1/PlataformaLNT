@@ -1,0 +1,17 @@
+﻿import assert from 'node:assert/strict'
+import {coverage,summarize,ratio} from '../src/lib/goals.js'
+const row=(eligible,graduates,target=90)=>({r:{status:'Realizado',eligible,graduates},t:{coverage_target:target}})
+assert.equal(ratio(0,0),null)
+assert.equal(coverage(row(10,8)).gap,-10)
+assert.equal(coverage(row(10,9)).status,'Atingida')
+assert.equal(coverage(row(10,0)).rate,0)
+assert.equal(coverage(row(0,0)).rate,null)
+assert.equal(coverage(row(10,null)).status,'Sem apuração')
+assert.equal(coverage(row(10,11)).rate,null)
+assert.equal(coverage(row(10,9,null)).status,'Meta em aberto')
+const s=summarize([row(10,10),row(90,45),row(null,null),{t:{},r:{status:'Cancelado'}}])
+assert.equal(s.rate,55)
+assert.equal(s.missing,1)
+assert.equal(s.below,1)
+assert.equal(s.done,3)
+console.log('OK')
