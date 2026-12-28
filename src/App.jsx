@@ -7,6 +7,8 @@ import TrainingReviewList from './components/TrainingReviewList'
 import SubmittedPlansOverview, { matchesPlanSearch, normalizeSearch } from './components/SubmittedPlansOverview'
 import PasswordDialog from './components/PasswordDialog'
 import { PasswordRecovery, RecoveryRequest } from './components/PasswordRecovery'
+import PlanTrainings from './components/PlanTrainings'
+import { correctionErrors, isTrainingIncomplete, managerErrors, managerFieldId, trainingErrors, trainingFieldId } from './lib/lntForm'
 
 const quarters = ['1º trimestre', '2º trimestre', '3º trimestre', '4º trimestre']
 const priorities = ['Alta', 'Média', 'Programada']
@@ -18,7 +20,9 @@ const competencyTypes = ['Conhecimento', 'Habilidade técnica', 'Comportamento',
 const evidenceMethods = ['Lista de presença', 'Avaliação e lista de presença', 'Certificado', 'Checklist de competência', 'Registro em plataforma EAD', 'Material e registro fotográfico']
 const assessmentMethods = ['Prova teórica', 'Avaliação prática', 'Simulação', 'Observação direta', 'Checklist de competência', 'Estudo de caso', 'Sem avaliação formal']
 const effectivenessMethods = ['Auditoria de processo', 'Indicador assistencial', 'Observação direta', 'Reavaliação de competência', 'Análise de incidentes', 'Pesquisa com a equipe']
-const steps = ['Sua área', 'Treinamentos do ano', 'Revisar e enviar']
+const steps = ['Sua área', 'Treinamentos', 'Conferência']
+const minimumTrainings = 12
+const countDraftTrainings = items => items.filter(item => item.status === 'Em elaboração').length
 
 const newTraining = () => ({
   id: crypto.randomUUID(), topic: '', need: '', need_source: '', process_name: '', risk_description: '', risk_level: riskLevels[1], objective: '', competency_type: competencyTypes[0], indicator_name: '', baseline_value: '', target_value: '', audience: '', target_count: '', coverage_target: '90', mandatory: 'Sim', scheduled_date: '', duration_hours: '', responsible: '', quarter: quarters[0], priority: priorities[1], frequency: frequencies[4], modality: modalities[0], evidence_method: evidenceMethods[0], assessment_method: assessmentMethods[0], effectiveness_method: effectivenessMethods[0], effectiveness_days: '60',
@@ -92,47 +96,128 @@ function PlatformBrand({ className = 'brand', context = 'Educação Continuada �
   </div>
 }
 
+function AccountMenu({ onChangePassword, onResetUserPassword, onLogout }) {
+  const menu = useRef(null)
+  const trigger = useRef(null)
+
+  function closeMenu() {
+    menu.current.open = false
+    trigger.current.focus({ preventScroll: true })
+  }
+
+  return <details className="accountMenu" ref={menu} onBlur={event => {
+    if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
+  }} onKeyDown={event => {
+    if (event.key === 'Escape' && menu.current.open) closeMenu()
+  }}>
+    <summary ref={trigger}>Conta</summary>
+    <div className="accountMenuOptions">
+      {onChangePassword && <button type="button" aria-haspopup="dialog"
+        onClick={() => { closeMenu(); onChangePassword() }}>Alterar senha</button>}
+      {onResetUserPassword && <button type="button" aria-haspopup="dialog"
+        onClick={() => { closeMenu(); onResetUserPassword() }}>Redefinir senha de usuário</button>}
+      <button type="button" onClick={() => { closeMenu(); onLogout() }}>Sair</button>
+    </div>
+  </details>
+}
+
 function Header({ view, setView, onLogout, onChangePassword }) {
-  return <header className="topbar">
+  return <header className="topbar portalHeader">
     <PlatformBrand />
-    <nav aria-label="Navegação principal" className={onChangePassword ? 'portalNavigation' : undefined}>
-      {[['home','Início'],['form','Responder'],['plan','Plano anual']].map(([id,label]) =>
-        <button key={id} data-label={label} className={`animatedNavButton ${view === id ? 'active' : ''}`} aria-current={view === id ? 'page' : undefined} onClick={() => setView(id)}><span>{label}</span></button>
+    <nav aria-label="Navegação principal" className="portalSections">
+      {[['home', 'Início'], ['form', 'Cadastrar'], ['plan', 'Plano anual']].map(([id, label]) =>
+        <button key={id} type="button" aria-current={view === id ? 'page' : undefined}
+          onClick={() => setView(id)}>{label}</button>
       )}
-      {onChangePassword && <button type="button" data-label="Alterar senha" aria-label="Alterar senha" aria-haspopup="dialog" className="animatedNavButton" onClick={onChangePassword}><span>Alterar senha</span></button>}
-      <button data-label="Sair" className="animatedNavButton navLogout" onClick={onLogout}><span>Sair</span></button>
     </nav>
+    <AccountMenu onChangePassword={onChangePassword} onLogout={onLogout} />
   </header>
 }
 
-function Home({ start }) {
-  return <section className="hero">
-    <div className="heroCopy"><p className="kicker">+ Planejamento dos gestores · 2027</p><h1>Planeje o desenvolvimento da <em>sua equipe</em>.</h1><p className="lead">Informe todos os treinamentos da área em uma única grade e envie o planejamento anual de uma vez.</p>
-      <div className="quarters" aria-label="Quatro trimestres do planejamento">{quarters.map(q => <span key={q}>{q}</span>)}</div>
-      <div className="chips"><span>✓ Preenchimento único</span><span>✓ Vários treinamentos</span><span>✓ Salvamento automático</span></div>
-      <button className="primary" onClick={start}>Planejar treinamentos →</button>
+function Home({ start, openPlan, draftCount, draft, draftSaveError }) {
+  const remaining = Math.max(0, minimumTrainings - draftCount)
+  const hasDraft = draft && Boolean(draft.savedAt || draft.role || draft.area || draft.section || draft.headcount ||
+    draft.trainings?.length > 1 || draft.trainings?.some(item => item.topic?.trim() || item.need?.trim()))
+  const savedAt = draft?.savedAt && new Date(draft.savedAt)
+  return <section className="managerHome" aria-labelledby="manager-home-title">
+    <header className="managerWelcome">
+      <div className="managerWelcomeCopy">
+        <p className="kicker">Planejamento anual · 2027</p>
+        <h1 id="manager-home-title">Planeje os treinamentos da sua equipe</h1>
+        <p>Cadastre as necessidades do setor, revise o plano anual e envie a LNT para a Educação Continuada.</p>
+        <div className="managerHomeActions">
+          <button className="primary" type="button" onClick={start}>
+            {hasDraft ? 'Continuar cadastro' : 'Cadastrar treinamentos'} <span aria-hidden="true">→</span>
+          </button>
+          <button className="managerSecondary" type="button" onClick={openPlan}>Ver plano anual</button>
+        </div>
+        {draftSaveError ? <p className="draftSaveNotice" role="alert">O navegador não conseguiu salvar o rascunho.</p>
+          : hasDraft && <p className="draftSaveNotice">
+            {savedAt && !Number.isNaN(savedAt.getTime()) ? <>Rascunho salvo neste navegador em <time dateTime={savedAt.toISOString()}>
+              {savedAt.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+            </time></> : 'Rascunho disponível neste navegador.'}
+          </p>}
+      </div>
+      <div className="managerWelcomeArt" aria-hidden="true">
+        <img src="/mascote-usuario.png" width="1199" height="1312" alt="" decoding="async" />
+      </div>
+    </header>
+    <div className="managerProgress">
+      <div>
+        <h2>Treinamentos em elaboração</h2>
+        <p>{remaining > 0
+          ? `Cadastre mais ${remaining} ${remaining === 1 ? 'treinamento' : 'treinamentos'} para liberar o envio.`
+          : 'O mínimo foi atingido. Revise o plano anual antes de enviar.'}</p>
+      </div>
+      <div className="managerProgressMeter">
+        <span><strong>{draftCount}</strong> / {minimumTrainings} para envio</span>
+        <progress aria-label="Progresso para o mínimo de treinamentos" value={Math.min(draftCount, minimumTrainings)} max={minimumTrainings} />
+      </div>
     </div>
-    <aside className="heroAside heroAsideMascot"><img className="userMascot" src="/mascote-usuario.png" alt="Mascote colaborador do Hospital Universitário São Francisco"/><p className="mascotSpeech">Planejar é importante,<strong> faça a sua LNT.</strong></p></aside>
   </section>
 }
 
-function Field({ label, value, onChange, type='text', hint, options, placeholder='Selecione uma opção' }) {
-  const id = `f-${label.replace(/\W/g,'-')}`
+function errorAttributes(id, error) {
+  return { id, 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? `${id}-error` : undefined }
+}
+
+function FieldError({ id, message }) {
+  return message ? <span className="inlineFieldError" id={`${id}-error`}>{message}</span> : null
+}
+
+function Field({ id, error, label, value, onChange, type='text', hint, options, placeholder='Selecione uma opção' }) {
   const help = managerHelp[label]
-  return <label htmlFor={id} className="fieldLabel"><QuestionHelp title={`${label} *`} example={help?.[1]}>{help?.[0]||hint}</QuestionHelp>{hint && <small>{hint}</small>}{options?<select id={id} value={value} onChange={e=>onChange(e.target.value)} required><option value="" disabled>{placeholder}</option>{options.map(option=><option key={option} value={option}>{option}</option>)}</select>:<input id={id} type={type} value={value} onChange={e => onChange(e.target.value)} required />}</label>
+  const attributes = { ...errorAttributes(id, error), value, onChange: event => onChange(event.target.value), required: true }
+  return <label htmlFor={id} className="fieldLabel">
+    <QuestionHelp title={`${label} *`} example={help?.[1]}>{help?.[0] || hint}</QuestionHelp>
+    {hint && <small>{hint}</small>}
+    {options ? <select {...attributes}>
+      <option value="" disabled>{placeholder}</option>
+      {options.map(option => <option key={option} value={option}>{option}</option>)}
+    </select> : <input {...attributes} type={type} min={type === 'number' ? 1 : undefined} />}
+    <FieldError id={id} message={error} />
+  </label>
 }
 
-function ManagerStep({ draft, update }) {
-  return <><div className="formSectionHeading"><span className="formSectionIcon" aria-hidden="true">01</span><div><h3>Vamos conhecer sua área</h3><p>Identifique o responsável e a equipe deste planejamento.</p></div></div><div className="managerGrid">
-    <Field label="Nome completo do gestor" hint="Responsável pelo envio" value={draft.manager} onChange={v => update('manager',v)} />
-    <Field label="Cargo ou função" hint="Função do gestor" value={draft.role} onChange={v => update('role',v)} />
-    <Field label="Setor / unidade" hint="Área responsável pelo planejamento" value={draft.area} onChange={v => update('area',v)} options={sectors} placeholder="Selecione um setor" />
-    <Field label="Seção" hint="Subdivisão dentro do setor" value={draft.section||''} onChange={v => update('section',v)} options={sections} placeholder="Selecione uma seção" />
-    <Field label="Quantidade de colaboradores" hint="Número aproximado" type="number" value={draft.headcount} onChange={v => update('headcount',v)} />
-  </div><div className="formTip"><b>Uma vez para todo o plano</b><span>Esses dados serão vinculados a todos os treinamentos que você cadastrar nas próximas etapas.</span></div></>
+function ManagerStep({ draft, update, errors }) {
+  const field = name => ({ id: managerFieldId(name), error: errors[name], value: draft[name] ?? '', onChange: value => update(name, value) })
+  return <><div className="managerGrid">
+    <Field {...field('manager')} label="Nome completo do gestor" hint="Responsável pelo envio" />
+    <Field {...field('role')} label="Cargo ou função" hint="Função do gestor" />
+    <Field {...field('area')} label="Setor / unidade" hint="Área responsável pelo planejamento" options={sectors} placeholder="Selecione um setor" />
+    <Field {...field('section')} label="Seção" hint="Subdivisão dentro do setor" options={sections} placeholder="Selecione uma seção" />
+    <Field {...field('headcount')} label="Quantidade de colaboradores" hint="Número aproximado" type="number" />
+  </div><p className="formTip">Esses dados serão vinculados a todos os treinamentos deste cadastro.</p></>
 }
 
-function TrainingCard({ training, index, update, duplicate, remove, removable, single = false }) {
+function TrainingCard({ training, index, update, duplicate, remove, removable, single = false, titleRef, showErrors = false }) {
+  const errors = showErrors ? (single ? correctionErrors(training) : trainingErrors(training)) : {}
+  const field = name => ({
+    ...errorAttributes(trainingFieldId(training.id, name), errors[name]),
+    value: training[name] ?? '',
+    onChange: event => set(name, event.target.value),
+  })
+  const fieldError = name => <FieldError id={trainingFieldId(training.id, name)} message={errors[name]} />
   const set = (key, value) => update(training.id, key, value)
   const setScheduledDate = value => {
     set('scheduled_date', value)
@@ -141,82 +226,268 @@ function TrainingCard({ training, index, update, duplicate, remove, removable, s
     if (month >= 1 && month <= 12) set('quarter', quarters[Math.floor((month - 1) / 3)])
   }
   return <article className="trainingCard" id={`training-${training.id}`}>
-    <header><div className="trainingIdentity"><span className="trainingNumber">{String(index + 1).padStart(2,'0')}</span><div><small>Treinamento {index + 1}</small><strong>{training.topic || 'Novo treinamento'}</strong></div></div>{!single && <div className="trainingCardActions"><button type="button" className="smallButton" onClick={() => duplicate(training.id)}>Duplicar</button><button type="button" className="smallButton danger" onClick={() => remove(training.id)} disabled={!removable}>Remover</button></div>}</header>
+    <header>
+      <div className="trainingIdentity">
+        <div>
+          <small>Treinamento {index + 1}</small>
+          <h2 ref={titleRef} tabIndex={titleRef ? -1 : undefined}>{training.topic?.trim() || 'Novo treinamento'}</h2>
+        </div>
+      </div>
+      {!single && <div className="trainingCardActions">
+        <button type="button" className="smallButton" onClick={duplicate}>Duplicar</button>
+        <button type="button" className="smallButton danger" onClick={remove} disabled={!removable}>Remover</button>
+      </div>}
+    </header>
     <fieldset className="onaBlock"><legend>1. Por que treinar?</legend><div className="trainingGrid">
-      <label className="span2"><QuestionHelp title="Tema do treinamento *" example="Identificação segura do paciente">Dê um nome claro e direto ao treinamento que será realizado.</QuestionHelp><input value={training.topic||''} onChange={e=>set('topic',e.target.value)} placeholder="Ex.: Identificação segura do paciente" required/></label>
-      <label className="span2"><QuestionHelp title="Necessidade observada *" example="Falhas recorrentes na conferência dos dois identificadores.">Descreva a situação real, problema ou oportunidade que motivou o treinamento.</QuestionHelp><textarea value={training.need||''} onChange={e=>set('need',e.target.value)} placeholder="Descreva o problema ou oportunidade identificada" required/></label>
-      <label><QuestionHelp title="Origem da necessidade *" example="Indicador abaixo da meta">Selecione de onde veio a evidência de que este treinamento é necessário.</QuestionHelp><select value={training.need_source||''} onChange={e=>set('need_source',e.target.value)} required><option value="" disabled>Selecione</option>{needSources.map(x=><option key={x}>{x}</option>)}</select></label>
-      <label><QuestionHelp title="Processo relacionado *" example="Administração de medicamentos">Informe o processo institucional diretamente afetado pelo treinamento.</QuestionHelp><input value={training.process_name||''} onChange={e=>set('process_name',e.target.value)} placeholder="Ex.: Administração de medicamentos" required/></label>
-      <label className="span2"><QuestionHelp title="Risco que será reduzido *" example="Administração de medicamento ao paciente errado.">Explique qual risco ao paciente, colaborador ou processo será prevenido ou reduzido.</QuestionHelp><textarea value={training.risk_description||''} onChange={e=>set('risk_description',e.target.value)} placeholder="Qual risco para paciente, equipe ou processo será tratado?" required/></label>
+      <label className="span2"><QuestionHelp title="Tema do treinamento *" example="Identificação segura do paciente">Dê um nome claro e direto ao treinamento que será realizado.</QuestionHelp><input {...field('topic')} placeholder="Ex.: Identificação segura do paciente" required/>{fieldError('topic')}</label>
+      <label className="span2"><QuestionHelp title="Necessidade observada *" example="Falhas recorrentes na conferência dos dois identificadores.">Descreva a situação real, problema ou oportunidade que motivou o treinamento.</QuestionHelp><textarea {...field('need')} placeholder="Descreva o problema ou oportunidade identificada" required/>{fieldError('need')}</label>
+      <label><QuestionHelp title="Origem da necessidade *" example="Indicador abaixo da meta">Selecione de onde veio a evidência de que este treinamento é necessário.</QuestionHelp><select {...field('need_source')} required><option value="" disabled>Selecione</option>{needSources.map(x=><option key={x}>{x}</option>)}</select>{fieldError('need_source')}</label>
+      <label><QuestionHelp title="Processo relacionado *" example="Administração de medicamentos">Informe o processo institucional diretamente afetado pelo treinamento.</QuestionHelp><input {...field('process_name')} placeholder="Ex.: Administração de medicamentos" required/>{fieldError('process_name')}</label>
+      <label className="span2"><QuestionHelp title="Risco que será reduzido *" example="Administração de medicamento ao paciente errado.">Explique qual risco ao paciente, colaborador ou processo será prevenido ou reduzido.</QuestionHelp><textarea {...field('risk_description')} placeholder="Qual risco para paciente, equipe ou processo será tratado?" required/>{fieldError('risk_description')}</label>
       <label><QuestionHelp title="Nível do risco *" example="Alto">Classifique a gravidade e a probabilidade do risco caso o treinamento não aconteça.</QuestionHelp><select value={training.risk_level||riskLevels[1]} onChange={e=>set('risk_level',e.target.value)}>{riskLevels.map(x=><option key={x}>{x}</option>)}</select></label>
       <label><QuestionHelp title="Prioridade *" example="Alta">Defina a urgência do treinamento considerando riscos, prazos e requisitos institucionais.</QuestionHelp><select value={training.priority} onChange={e=>set('priority',e.target.value)}>{priorities.map(x=><option key={x}>{x}</option>)}</select></label>
     </div></fieldset>
     <fieldset className="onaBlock"><legend>2. O que desenvolver?</legend><div className="trainingGrid">
-      <label className="span2"><QuestionHelp title="Objetivo mensurável *" example="Elevar a adesão de 82% para 95% em 60 dias.">Descreva o resultado concreto que deve ser alcançado, incluindo medida e prazo sempre que possível.</QuestionHelp><textarea value={training.objective||''} onChange={e=>set('objective',e.target.value)} placeholder="Ex.: elevar a adesão de 82% para 95% em 60 dias" required/></label>
+      <label className="span2"><QuestionHelp title="Objetivo mensurável *" example="Elevar a adesão de 82% para 95% em 60 dias.">Descreva o resultado concreto que deve ser alcançado, incluindo medida e prazo sempre que possível.</QuestionHelp><textarea {...field('objective')} placeholder="Ex.: elevar a adesão de 82% para 95% em 60 dias" required/>{fieldError('objective')}</label>
       <label className="span2"><QuestionHelp title="Competência desenvolvida *" example="Segurança assistencial">Selecione o principal tipo de conhecimento, habilidade ou comportamento que será desenvolvido.</QuestionHelp><select value={training.competency_type||competencyTypes[0]} onChange={e=>set('competency_type',e.target.value)}>{competencyTypes.map(x=><option key={x}>{x}</option>)}</select></label>
-      <label className="span2"><QuestionHelp title="Melhoria esperada ou meta *" example="Alcançar 95% de adesão ao protocolo em até 60 dias.">Descreva a melhoria esperada ou a meta que deverá ser alcançada após o treinamento.</QuestionHelp><textarea value={training.target_value||''} onChange={e=>set('target_value',e.target.value)} placeholder="Descreva a melhoria esperada ou a meta a ser atingida" required/></label>
+      <label className="span2"><QuestionHelp title="Melhoria esperada ou meta *" example="Alcançar 95% de adesão ao protocolo em até 60 dias.">Descreva a melhoria esperada ou a meta que deverá ser alcançada após o treinamento.</QuestionHelp><textarea {...field('target_value')} placeholder="Descreva a melhoria esperada ou a meta a ser atingida" required/>{fieldError('target_value')}</label>
     </div></fieldset>
     <fieldset className="onaBlock"><legend>3. Quem participará?</legend><div className="trainingGrid">
-      <label className="span2"><QuestionHelp title="Público / cargos *" example="Enfermeiros e técnicos de enfermagem">Informe quais cargos, funções ou equipes precisam participar.</QuestionHelp><input value={training.audience||''} onChange={e=>set('audience',e.target.value)} placeholder="Ex.: enfermeiros e técnicos de enfermagem" required/></label>
-      <label><QuestionHelp title="Quantidade planejada *" example="30">Informe quantas pessoas deverão ser treinadas.</QuestionHelp><input type="number" min="1" value={training.target_count||''} onChange={e=>set('target_count',e.target.value)}/></label>
-      <label><QuestionHelp title="Meta de cobertura (%) *" example="90%">Defina qual percentual do público planejado deve concluir o treinamento.</QuestionHelp><input type="number" min="1" max="100" step="0.01" value={training.coverage_target||''} onChange={e=>set('coverage_target',e.target.value)} required/></label>
+      <label className="span2"><QuestionHelp title="Público / cargos *" example="Enfermeiros e técnicos de enfermagem">Informe quais cargos, funções ou equipes precisam participar.</QuestionHelp><input {...field('audience')} placeholder="Ex.: enfermeiros e técnicos de enfermagem" required/>{fieldError('audience')}</label>
+      <label><QuestionHelp title="Quantidade planejada" example="30">Informe quantas pessoas deverão ser treinadas.</QuestionHelp><input {...field('target_count')} type="number" min="1"/>{fieldError('target_count')}</label>
+      <label><QuestionHelp title="Meta de cobertura (%) *" example="90%">Defina qual percentual do público planejado deve concluir o treinamento.</QuestionHelp><input {...field('coverage_target')} type="number" min="1" max="100" step="0.01" required/>{fieldError('coverage_target')}</label>
       <label><QuestionHelp title="Treinamento obrigatório?" example="Sim">Marque “Sim” quando houver exigência legal, normativa, institucional ou risco que torne a participação obrigatória.</QuestionHelp><select value={training.mandatory||'Sim'} onChange={e=>set('mandatory',e.target.value)}><option>Sim</option><option>Não</option></select></label>
     </div></fieldset>
     <fieldset className="onaBlock"><legend>4. Quando e como?</legend><div className="trainingGrid">
       <label><QuestionHelp title="Sugestão de datas" example="15/03/2027">Informe uma data sugerida para o treinamento. Ao escolher a data, o trimestre será preenchido automaticamente.</QuestionHelp><input type="date" value={training.scheduled_date||''} onChange={e=>setScheduledDate(e.target.value)}/></label>
       <label><QuestionHelp title="Período *" example="1º trimestre">O período é calculado automaticamente pela data prevista, mas pode ser alterado manualmente.</QuestionHelp><select value={training.quarter} onChange={e=>set('quarter',e.target.value)}>{quarters.map(x=><option key={x}>{x}</option>)}</select></label>
-      <label><QuestionHelp title="Carga horária (horas) *" example="2">Informe a duração total prevista. Use 0,5 para trinta minutos.</QuestionHelp><input type="number" min="0.5" step="0.5" value={training.duration_hours||''} onChange={e=>set('duration_hours',e.target.value)} required/></label>
+      <label><QuestionHelp title="Carga horária (horas) *" example="2">Informe a duração total prevista. Use 0,5 para trinta minutos.</QuestionHelp><input {...field('duration_hours')} type="number" min={single ? '0.5' : '0.01'} step="0.01" required/>{fieldError('duration_hours')}</label>
       <label><QuestionHelp title="Frequência *" example="Anual">Selecione quantas vezes o treinamento deverá ocorrer ou ser renovado.</QuestionHelp><select value={training.frequency} onChange={e=>set('frequency',e.target.value)}>{frequencies.map(x=><option key={x}>{x}</option>)}</select></label>
       <label><QuestionHelp title="Modalidade *" example="In loco (no setor)">Selecione o formato mais adequado para realização do treinamento.</QuestionHelp><select value={training.modality||modalities[0]} onChange={e=>set('modality',e.target.value)}>{modalities.map(x=><option key={x}>{x}</option>)}</select></label>
     </div></fieldset>
   </article>
 }
 
-function TrainingsStep({ trainings, setTrainings }) {
-  const update = (id,key,value) => setTrainings(list => list.map(t => t.id === id ? {...t,[key]:value} : t))
-  const duplicate = id => setTrainings(list => { const i=list.findIndex(t=>t.id===id); const next={...list[i],id:crypto.randomUUID()}; return [...list.slice(0,i+1),next,...list.slice(i+1)] })
-  const remove = id => setTrainings(list => list.length > 1 ? list.filter(t => t.id !== id) : list)
-  return <><div className="trainingOverview"><div><b>{trainings.length} treinamento{trainings.length===1?'':'s'} neste cadastro</b><span>Preencha os quatro blocos de cada treinamento.</span></div><span className="formCount">{trainings.filter(t=>!isTrainingIncomplete(t)).length} preenchido(s)</span></div>{trainings.length>1&&<nav className="trainingJump" aria-label="Ir para um treinamento">{trainings.map((t,i)=><a key={t.id} href={`#training-${t.id}`} title={t.topic||`Treinamento ${i+1}`}>{String(i+1).padStart(2,'0')}<span>{t.topic||'Novo treinamento'}</span></a>)}</nav>}<div className="trainingList">{trainings.map((t,i) => <TrainingCard key={t.id} training={t} index={i} update={update} duplicate={duplicate} remove={remove} removable={trainings.length > 1} />)}</div><button type="button" className="addButton" onClick={() => setTrainings(list => [...list,newTraining()])}>+ Adicionar outro treinamento</button></>
-}
+function TrainingsStep({ trainings, setTrainings, selectedId, select, errorTrainingId, onBack, onFinish }) {
+  const title = useRef(null)
+  const focusEditor = useRef(false)
+  const index = Math.max(0, trainings.findIndex(item => item.id === selectedId))
+  const training = trainings[index]
+  const completed = trainings.filter(item => !isTrainingIncomplete(item)).length
 
-function ReviewStep({ draft, update }) {
-  return <><div className="reviewAreaSummary"><div><small>Área responsável</small><b>{draft.area} · {draft.section}</b><span>{draft.manager} · {draft.role}</span></div><span className="formCount">{draft.headcount} colaboradores</span></div><div className="reviewList">{draft.trainings.map((t,i) => <article key={t.id}><div><small>Treinamento {i+1}</small><b>{t.topic}</b><small>{t.objective||t.need}</small></div><span><small>Risco</small>{t.risk_level||'Não informado'}</span><span><small>Público</small>{t.audience}</span><span><small>Meta</small>{t.target_value||'Não informada'}</span></article>)}</div>
-    <label className="confirm"><input type="checkbox" checked={draft.confirmed} onChange={e => update('confirmed',e.target.checked)} /><span><b>Confirmo o planejamento anual</b><small>Os treinamentos representam as necessidades da minha área para 2027.</small></span></label></>
-}
+  useEffect(() => {
+    if (!focusEditor.current) return
+    focusEditor.current = false
+    title.current?.focus()
+  }, [training?.id])
 
-const isTrainingIncomplete = t => !t.topic?.trim() || !t.need?.trim() || !t.need_source || !t.process_name?.trim() || !t.risk_description?.trim() || !t.objective?.trim() || !t.target_value?.trim() || !t.audience?.trim() || !t.coverage_target || !t.duration_hours
-
-function Wizard({ draft, setDraft, onComplete }) {
-  const [step,setStep] = useState(0), [error,setError] = useState('')
-  const titleRef = useRef(null)
-  useEffect(() => { titleRef.current?.focus() }, [step])
-  const update = (key,value) => setDraft(d => ({...d,[key]:value}))
-  const valid = () => {
-    if(step===0 && (!draft.manager.trim() || !draft.role.trim() || !draft.area.trim() || !(draft.section||'').trim() || Number(draft.headcount)<=0)) return 'Preencha todos os dados da área.'
-    if (step === 1 && draft.trainings.some(isTrainingIncomplete)) return 'Complete os campos obrigatórios dos quatro blocos de cada treinamento.'
-    if(step===2 && !draft.confirmed) return 'Confirme o planejamento antes de enviar.'
-    return ''
+  const update = (id, key, value) => {
+    setTrainings(list => list.map(item => item.id === id ? { ...item, [key]: value } : item))
   }
-  const next = () => { const message=valid(); setError(message); if(message) return; step<2 ? setStep(s=>s+1) : onComplete() }
-  return <section className="wizard"><aside><p>Planejamento anual · 2027</p><h2>Desenvolver pessoas começa aqui.</h2><span className="wizardIntro">Organize as necessidades da sua equipe em um plano de treinamento.</span><nav aria-label="Etapas do formulário">{steps.map((s,i)=><div className={`step ${i===step?'current':''} ${i<step?'completed':''}`} aria-current={i===step?'step':undefined} key={s}><i>{i<step?'✓':String(i+1).padStart(2,'0')}</i><span>{['Sua área','Treinamentos','Conferência'][i]}<small>{['Responsável e equipe','Necessidades e objetivos','Revisão do cadastro'][i]}</small></span></div>)}</nav><div className="wizardAsideNote"><span aria-hidden="true">✦</span><b>Um plano com propósito</b><p>Conecte cada treinamento a uma necessidade real da sua equipe.</p></div></aside><div className="formPanel">
-    <div className="wizardHeading"><p className="eyebrow">Etapa {String(step+1).padStart(2,'0')} <span>/ 03</span></p><span className="requiredNote">* Campos obrigatórios</span></div><div className="progress" role="progressbar" aria-label="Progresso do cadastro" aria-valuemin="1" aria-valuemax="3" aria-valuenow={step+1}><i style={{width:`${(step+1)/3*100}%`}} /></div><h2 ref={titleRef} tabIndex="-1">{['Identificação da área','Treinamentos do ano','Confira seu planejamento'][step]}</h2><p className="hint">{['O primeiro passo é identificar quem faz parte deste plano.','Transforme as necessidades da equipe em ações de desenvolvimento.','Revise os dados antes de adicionar os treinamentos ao plano anual.'][step]}</p>
-    {error && <p className="error" role="alert">{error}</p>}
-    {step===0 && <ManagerStep draft={draft} update={update} />}{step===1 && <TrainingsStep trainings={draft.trainings} setTrainings={trainings => setDraft(d => ({...d,trainings:typeof trainings==='function'?trainings(d.trainings):trainings}))} />}{step===2 && <ReviewStep draft={draft} update={update} />}
-    <div className="actions"><button type="button" className="back" onClick={()=>{setError('');setStep(s=>s-1)}} disabled={!step}>← Voltar</button><span className="formFooterHint">{step===2?'O envio para aprovação acontece no plano anual.':'Confira os dados antes de continuar.'}</span><button type="button" className="primary" onClick={next}>{step===2?'Adicionar ao plano anual ✓':'Continuar →'}</button></div>
+
+  function open(id) {
+    focusEditor.current = true
+    select(id)
+  }
+
+  function add() {
+    const next = newTraining()
+    setTrainings(list => [...list, next])
+    open(next.id)
+  }
+
+  function duplicate() {
+    const copy = { ...training, id: crypto.randomUUID() }
+    setTrainings(list => [...list.slice(0, index + 1), copy, ...list.slice(index + 1)])
+    open(copy.id)
+  }
+
+  function remove() {
+    const neighbor = trainings[index + 1] ?? trainings[index - 1]
+    if (!neighbor) return
+    setTrainings(list => list.filter(item => item.id !== training.id))
+    open(neighbor.id)
+  }
+
+  return <>
+    <div className="trainingPicker">
+      <div className="trainingPickerField">
+        <label htmlFor="training-picker-select">Treinamento em edição</label>
+        <select id="training-picker-select" value={training?.id ?? ''} onChange={event => select(event.target.value)} disabled={!training}>
+          {!training && <option value="">Nenhum treinamento cadastrado</option>}
+          {trainings.map((item, position) => <option key={item.id} value={item.id}>
+            {position + 1}. {item.topic?.trim() || 'Novo treinamento'} · {isTrainingIncomplete(item) ? 'Pendente' : 'Preenchido'}
+          </option>)}
+        </select>
+      </div>
+      <p role="status">{completed} de {trainings.length} preenchidos</p>
+    </div>
+    {training && <TrainingCard key={training.id} training={training} index={index} update={update}
+      duplicate={duplicate} remove={remove} removable={trainings.length > 1} titleRef={title} showErrors={errorTrainingId === training.id} />}
+    {trainings.length > 1 && <div className="trainingEditorNavigation">
+      <button type="button" className="smallButton" disabled={index === 0}
+        onClick={() => open(trainings[index - 1].id)}>Treinamento anterior</button>
+      <button type="button" className="smallButton" disabled={index === trainings.length - 1}
+        onClick={() => open(trainings[index + 1].id)}>Próximo treinamento</button>
+    </div>}
+    <div className="actions trainingStepActions">
+      <button type="button" className="back" onClick={onBack}>← Voltar</button>
+      <div className="trainingStepPrimaryActions">
+        <button type="button" className="addButton" onClick={add}>Adicionar treinamento</button>
+        <button type="button" className="primary" onClick={onFinish}>Finalizar preenchimento</button>
+      </div>
+    </div>
+  </>
+}
+
+function ReviewStep({ draft, update, edit, editArea, confirmationError }) {
+  return <>
+    <div className="reviewAreaSummary">
+      <div><small>Área responsável</small><b>{draft.area} · {draft.section}</b><span>{draft.manager} · {draft.role} · {draft.headcount} colaboradores</span></div>
+      <button type="button" className="smallButton reviewEditButton" onClick={editArea}>Editar área</button>
+    </div>
+    <div className="reviewList">{draft.trainings.map((training, index) => <article key={training.id}>
+      <div><small>Treinamento {index + 1}</small><b>{training.topic}</b><small>{training.objective || training.need}</small></div>
+      <span><small>Risco</small>{training.risk_level || 'Não informado'}</span>
+      <span><small>Público</small>{training.audience}</span>
+      <span><small>Meta</small>{training.target_value || 'Não informada'}</span>
+      <button type="button" className="smallButton reviewEditButton" aria-label={`Editar ${training.topic || `treinamento ${index + 1}`}`}
+        onClick={() => edit(training.id)}>Editar</button>
+    </article>)}</div>
+    <label className="confirm"><input type="checkbox" {...errorAttributes('confirm-plan', confirmationError)} checked={draft.confirmed}
+      onChange={event => update('confirmed', event.target.checked)} />
+      <span><b>Confirmo o planejamento anual</b><small>Os treinamentos representam as necessidades da minha área para 2027.</small>
+        <FieldError id="confirm-plan" message={confirmationError} /></span>
+    </label>
+  </>
+}
+
+function Wizard({ draft, setDraft, onComplete, draftSaveError }) {
+  const [failure, setFailure] = useState(null)
+  const step = Number.isInteger(draft.step) && steps[draft.step] ? draft.step : 0
+  const selectedId = draft.activeTrainingId
+  const titleRef = useRef(null)
+  const errorRef = useRef(null)
+  useEffect(() => {
+    if (!failure) titleRef.current?.focus()
+  }, [step])
+  useEffect(() => {
+    if (failure) (document.getElementById(failure.fieldId) || errorRef.current)?.focus()
+  }, [failure])
+
+  const areaErrors = failure?.scope === 'area' ? managerErrors(draft) : {}
+  const invalidTraining = draft.trainings.find(item => item.id === failure?.trainingId)
+  const hasTrainingErrors = invalidTraining && isTrainingIncomplete(invalidTraining)
+  const confirmationError = failure?.scope === 'confirm' && !draft.confirmed ? failure.message : ''
+  const showFailure = Object.keys(areaErrors).length > 0 || hasTrainingErrors || failure?.scope === 'empty'
+  const update = (key, value) => setDraft(current => ({
+    ...current, [key]: value, confirmed: key === 'confirmed' ? value : false,
+  }))
+
+  function goTo(nextStep, trainingId = selectedId) {
+    setFailure(null)
+    setDraft(current => ({ ...current, step: nextStep, activeTrainingId: trainingId }))
+  }
+
+  function next() {
+    if (step !== 1) {
+      const field = Object.keys(managerErrors(draft))[0]
+      if (field) {
+        if (step !== 0) goTo(0)
+        setFailure({ scope: 'area', fieldId: managerFieldId(field), message: 'Preencha todos os dados da área.' })
+        return
+      }
+    }
+    if (step > 0) {
+      if (!draft.trainings.length) {
+        goTo(1)
+        setFailure({ scope: 'empty', message: 'Adicione um treinamento antes de finalizar.' })
+        return
+      }
+      const index = draft.trainings.findIndex(isTrainingIncomplete)
+      if (index !== -1) {
+        const training = draft.trainings[index]
+        const field = Object.keys(trainingErrors(training))[0]
+        const topic = training.topic?.trim()
+        goTo(1, training.id)
+        setFailure({
+          scope: 'training', trainingId: training.id, fieldId: trainingFieldId(training.id, field),
+          message: `Confira os campos do treinamento ${index + 1}${topic ? ` (${topic})` : ''}.`,
+        })
+        return
+      }
+    }
+    if (step === 2 && !draft.confirmed) {
+      setFailure({ scope: 'confirm', fieldId: 'confirm-plan', message: 'Confirme o planejamento antes de enviar.' })
+      return
+    }
+    if (step < steps.length - 1) goTo(step + 1)
+    else onComplete()
+  }
+  return <section className="wizard"><aside><p>Cadastro de treinamentos</p>
+    <ol className="wizardSteps" aria-label="Etapas do formulário">
+      {steps.map((label, index) => <li className={`step ${index === step ? 'current' : ''} ${index < step ? 'completed' : ''}`}
+        aria-current={index === step ? 'step' : undefined} key={label}>
+        <i aria-hidden="true">{index < step ? '✓' : index + 1}</i><span>{label}</span>
+      </li>)}
+    </ol>
+  </aside><div className="formPanel">
+    <div className="wizardHeading"><p className="eyebrow">Etapa {step + 1} de {steps.length}</p>{step < 2 && <span className="requiredNote">* Campos obrigatórios</span>}</div>
+    <h1 ref={titleRef} tabIndex="-1">{['Identificação da área','Treinamentos do ano','Confira seu planejamento'][step]}</h1>
+    <p className="hint">{['Informe o responsável e a equipe deste planejamento.','Selecione um treinamento para preencher ou revisar seus dados.','Revise os dados antes de adicionar os treinamentos ao plano anual.'][step]}</p>
+    {draft.returnReason && <div className="returnComposer trainingCorrectionReason"><strong>Pedido de correção da LNT</strong><p>{draft.returnReason}</p></div>}
+    {draftSaveError && <p className="error" role="alert">O navegador não conseguiu salvar o rascunho.</p>}
+    {showFailure && <p className="error" role="alert" ref={errorRef} tabIndex={-1}>{failure.message}</p>}
+    {step === 0 && <ManagerStep draft={draft} update={update} errors={areaErrors} />}
+    {step === 1 && <TrainingsStep trainings={draft.trainings} selectedId={selectedId}
+      errorTrainingId={failure?.trainingId} select={id => goTo(1, id)}
+      setTrainings={updateTrainings => setDraft(current => ({ ...current, trainings: updateTrainings(current.trainings), confirmed: false }))}
+      onBack={() => goTo(0)} onFinish={next} />}
+    {step === 2 && <ReviewStep draft={draft} update={update} confirmationError={confirmationError} edit={id => goTo(1, id)} editArea={() => goTo(0)} />}
+    {step !== 1 && <div className="actions">
+      <button type="button" className="back" onClick={() => goTo(step - 1)} disabled={!step}>← Voltar</button>
+      <span className="formFooterHint">{step === 2 && 'O envio para aprovação acontece no plano anual.'}</span>
+      <button type="button" className="primary" onClick={next}>{step === 2 ? 'Adicionar ao plano anual ✓' : 'Continuar →'}</button>
+    </div>}
   </div></section>
 }
 
-function Plan({ items, finalize, addMore, clear }) {
-  const [showMinimum,setShowMinimum]=useState(false)
+function Plan({ items, finalize, addMore, cloneAction }) {
+  const minimumDialog = useRef(null)
   const high=items.filter(x=>x.priority==='Alta').length
-  const draftCount=items.filter(x=>x.status==='Em elaboração').length
-  const missing=Math.max(0,12-draftCount)
-  const canSubmit=draftCount>=12
-  useEffect(()=>{if(!showMinimum)return;const close=event=>{if(event.key==='Escape')setShowMinimum(false)};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close)},[showMinimum])
-  return <section className="plan">{showMinimum&&<div className="minimumModalBackdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setShowMinimum(false)}}><div className="minimumModal" role="dialog" aria-modal="true" aria-labelledby="minimum-modal-title"><span className="minimumModalIcon" aria-hidden="true">!</span><h2 id="minimum-modal-title">Complete seu planejamento</h2><p>Não é possível enviar a LNT para revisão sem pelo menos <b>12 treinamentos cadastrados</b>.</p><strong>Você possui {draftCount} e ainda precisa cadastrar {missing}.</strong><div><button type="button" onClick={()=>{setShowMinimum(false);addMore()}}>Cadastrar treinamentos</button><button type="button" className="primary" autoFocus onClick={()=>setShowMinimum(false)}>Entendi</button></div></div></div>}<header><div><p className="kicker">Plano anual da unidade · 2027</p><h1>Treinamentos planejados</h1><p>Revise o conjunto e envie a LNT para análise do administrativo.</p>{!canSubmit&&<p className="minimumNotice" role="status"><b>Mínimo de 12 treinamentos:</b> cadastre mais {missing} para liberar o envio.</p>}</div><div className="planActions"><button onClick={addMore}>+ Adicionar treinamentos</button><button className="primary" onClick={()=>canSubmit?finalize():setShowMinimum(true)} aria-disabled={!canSubmit} title={canSubmit?'Enviar para aprovação':`Cadastre mais ${missing} treinamento(s)`}>Enviar para aprovação</button></div></header>
-    <div className="stats"><span><b>{items.length}</b> temas</span><span><b>{high}</b> prioridades altas</span><span><b>{new Set(items.map(x=>x.quarter)).size}</b> trimestres</span></div>
-    <div className="planList">{items.map(x=><article key={x.id}><b>{x.topic}</b><small>{x.area} · {x.audience} · {x.quarter} · {x.modality || modalities[0]} · {x.priority}</small><em className={`planStatus status-${x.status?.toLowerCase().replaceAll(' ','-').replaceAll('ã','a')}`}>{x.status}</em></article>)}</div>
-    {!!items.length && <button className="clear" onClick={clear}>Limpar plano atual</button>}
+  const quarterCount = new Set(items.map(item => item.quarter)).size
+  const draftCount = countDraftTrainings(items)
+  const missing = Math.max(0, minimumTrainings - draftCount)
+  const canSubmit = missing === 0
+  return <section className="plan">
+    <dialog ref={minimumDialog} className="minimumModal" aria-labelledby="minimum-modal-title" aria-describedby="minimum-modal-description">
+      <h2 id="minimum-modal-title">Complete seu planejamento</h2>
+      <p id="minimum-modal-description">Você cadastrou {draftCount} de {minimumTrainings} treinamentos. Cadastre mais {missing} para liberar o envio.</p>
+      <div>
+        <button type="button" onClick={() => minimumDialog.current.close()} autoFocus>Voltar ao plano</button>
+        <button type="button" className="primary" onClick={() => { minimumDialog.current.close(); addMore() }}>Cadastrar treinamentos</button>
+      </div>
+    </dialog>
+    <header>
+      <div>
+        <p className="kicker">Plano anual da unidade · 2027</p>
+        <h1>Treinamentos planejados</h1>
+        <p>Revise o conjunto e envie a LNT para a Educação Continuada.</p>
+        {!canSubmit && <p className="minimumNotice" role="status"><b>{draftCount} de {minimumTrainings} para envio.</b> Cadastre mais {missing} para liberar o envio.</p>}
+      </div>
+      <div className="planActions">
+        <button type="button" className={!canSubmit ? 'primary' : undefined} onClick={addMore}>Adicionar treinamentos</button>
+        <button type="button" className={canSubmit ? 'primary' : undefined} aria-haspopup={!canSubmit ? 'dialog' : undefined}
+          onClick={() => canSubmit ? finalize() : minimumDialog.current.showModal()}>Enviar para aprovação</button>
+        {cloneAction}
+      </div>
+    </header>
+    <div className="stats" aria-label="Resumo do plano">
+      <span><b>{items.length}</b> {items.length === 1 ? 'tema' : 'temas'}</span>
+      <span><b>{high}</b> {high === 1 ? 'prioridade alta' : 'prioridades altas'}</span>
+      <span><b>{quarterCount}</b> {quarterCount === 1 ? 'trimestre' : 'trimestres'}</span>
+    </div>
+    <PlanTrainings items={items} defaultModality={modalities[0]} />
   </section>
 }
 
@@ -226,7 +497,7 @@ function UserPortal({ onLogout }) {
   useEffect(()=>{listTrainings().then(setItems).catch(error=>setStatus(`Erro ao carregar dados: ${error.message}`)).finally(()=>setLoading(false))},[])
   const complete=async()=>{try{setStatus('Organizando seu planejamento...');await createPlan(draft);setItems(await listTrainings());setDraft(d=>({...d,trainings:[newTraining()],confirmed:false}));setStatus(`${draft.trainings.length} treinamento(s) salvo(s).`);setView('plan')}catch(error){setStatus(`Não foi possível salvar: ${error.message}`)}}
   const finalize=async()=>{try{const count=await submitPlansForReview();setItems(await listTrainings());setStatus(`${count} LNT${count===1?'':'s'} enviada${count===1?'':'s'} para revisão.`)}catch(error){setStatus(`Não foi possível enviar: ${error.message}`)}}
-  return <><div className="hospitalBar" aria-hidden="true"/><a className="skip" href="#main">Ir para o conteúdo</a><div className="shell"><Header view={view} setView={setView} onLogout={onLogout}/><main id="main">{loading?<p className="loadingState">Carregando dados...</p>:<>{view==='home'&&<Home start={()=>setView('form')}/>} {view==='form'&&<Wizard draft={draft} setDraft={setDraft} onComplete={complete}/>} {view==='plan'&&<Plan items={items} finalize={finalize} addMore={()=>setView('form')} clear={()=>setItems([])}/>}</>}</main></div><div className="status" role="status" aria-live="polite">{status}</div></>
+  return <><div className="hospitalBar" aria-hidden="true"/><a className="skip" href="#main">Ir para o conteúdo</a><div className="shell"><Header view={view} setView={setView} onLogout={onLogout}/><main id="main" tabIndex={-1}>{loading?<p className="loadingState">Carregando dados...</p>:<>{view==='home'&&<Home start={()=>setView('form')} openPlan={()=>setView('plan')} draftCount={countDraftTrainings(items)}/>} {view==='form'&&<Wizard draft={draft} setDraft={setDraft} onComplete={complete}/>} {view==='plan'&&<Plan items={items} finalize={finalize} addMore={()=>setView('form')}/>}</>}</main></div><div className="status" role="status" aria-live="polite">{status}</div></>
 }
 
 const getReturnedTrainingIds = plan => plan.returned_training_ids ??
@@ -249,20 +520,51 @@ function SavingTrainingPage() {
 function TrainingCorrectionEditor({ revision, onChange, onSubmit, onCancel }) {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const [failure, setFailure] = useState(null)
+  const [confirmedIds, setConfirmedIds] = useState([])
   const title = useRef(null)
+  const remaining = revision.corrections.length - confirmedIds.length
 
   useEffect(() => { title.current?.focus() }, [])
+  useEffect(() => { if (failure) document.getElementById(failure.fieldId)?.focus() }, [failure])
 
-  const submit = async event => {
+  function checkTraining(training) {
+    const field = Object.keys(correctionErrors(training))[0]
+    if (!field) return true
+    setFailure({ trainingId: training.id, fieldId: trainingFieldId(training.id, field) })
+    return false
+  }
+
+  function confirmTraining(training, confirmed) {
+    setError('')
+    if (confirmed && !checkTraining(training)) return
+    setFailure(null)
+    setConfirmedIds(current => confirmed ? [...new Set([...current, training.id])] : current.filter(id => id !== training.id))
+  }
+
+  function updateTraining(id, field, value) {
+    onChange(id, field, value)
+    setConfirmedIds(current => current.filter(confirmedId => confirmedId !== id))
+  }
+
+  async function submit(event) {
     event.preventDefault()
     if (sending) return
-    const incomplete = revision.corrections.find(({ training }) => isTrainingIncomplete(training))
+    const incomplete = revision.corrections.find(({ training }) => Object.keys(correctionErrors(training)).length > 0)
     if (incomplete) {
-      setError('Complete os campos obrigatórios de ' + (incomplete.training.topic || 'Treinamento ' + (incomplete.index + 1)) + ' antes de reenviar.')
+      setError('')
+      checkTraining(incomplete.training)
+      return
+    }
+    const unconfirmed = revision.corrections.find(({ training }) => !confirmedIds.includes(training.id))
+    if (unconfirmed) {
+      setError('')
+      setFailure({ confirmationId: unconfirmed.training.id, fieldId: `correction-confirm-${unconfirmed.training.id}` })
       return
     }
     setSending(true)
     setError('')
+    setFailure(null)
     try {
       await onSubmit(revision)
     } catch (failure) {
@@ -275,14 +577,29 @@ function TrainingCorrectionEditor({ revision, onChange, onSubmit, onCancel }) {
   return <section className="trainingCorrection">
     <p className="kicker">Correção solicitada · {revision.protocol}</p>
     <h1 ref={title} tabIndex="-1">{revision.corrections.length > 1 ? 'Corrigir treinamentos' : 'Corrigir treinamento'}</h1>
-    <form onSubmit={submit}>
-      {revision.corrections.map(({ training, index, reason }) => <section className="trainingCorrectionItem" key={training.id}>
-        <div className="returnComposer trainingCorrectionReason">
-          <strong>Devolutiva da Educação Continuada · {training.topic}</strong>
-          <p>{reason}</p>
-        </div>
-        <TrainingCard training={training} index={index} update={onChange} single />
-      </section>)}
+    <p className="correctionProgress" role="status">
+      {remaining === 0 ? 'Todas as correções foram conferidas. Você já pode reenviar a LNT.'
+        : `${confirmedIds.length} de ${revision.corrections.length} conferidos. ${remaining === 1 ? 'Falta 1 confirmação.' : `Faltam ${remaining} confirmações.`}`}
+    </p>
+    <form onSubmit={submit} noValidate>
+      <fieldset className="correctionFields" disabled={sending}>
+      {revision.corrections.map(({ training, index, reason }) => {
+        const confirmationId = `correction-confirm-${training.id}`
+        const confirmationError = failure?.confirmationId === training.id ? 'Confirme a correção deste treinamento antes de reenviar.' : ''
+        return <section className="trainingCorrectionItem" key={training.id}>
+          <div className="returnComposer trainingCorrectionReason">
+            <strong>Devolutiva da Educação Continuada · {training.topic || `Treinamento ${index + 1}`}</strong>
+            <p>{reason}</p>
+          </div>
+          <TrainingCard training={training} index={index} update={updateTraining} single showErrors={failure?.trainingId === training.id} />
+          <label className="confirm correctionConfirm">
+            <input type="checkbox" {...errorAttributes(confirmationId, confirmationError)} checked={confirmedIds.includes(training.id)}
+              disabled={sending} onChange={event => confirmTraining(training, event.target.checked)} />
+            <span><b>Conferi a correção deste treinamento</b><FieldError id={confirmationId} message={confirmationError} /></span>
+          </label>
+        </section>
+      })}
+      </fieldset>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="actions">
         <button type="button" className="back" onClick={onCancel} disabled={sending}>Cancelar correção</button>
@@ -297,9 +614,41 @@ function UserPortalV2({ onLogout, onChangePassword }) {
   const [ownPlans, setOwnPlans] = useState([])
   const viewFromUrl=()=>({formulario:'form',plano:'plan'}[new URLSearchParams(window.location.search).get('tela')]||'home')
   const [view,setView]=useState(viewFromUrl), [draft,setDraft]=useState(()=>read('lnt-react-draft',initialDraft)), [items,setItems]=useState([]), [returnedPlans,setReturnedPlans]=useState([]), [status,setStatus]=useState(''), [loading,setLoading]=useState(true), [saving,setSaving]=useState(false), [profileName,setProfileName]=useState('')
-  const navigate=next=>{const url=new URL(window.location.href);const route={form:'formulario',plan:'plano'}[next];if(route)url.searchParams.set('tela',route);else url.searchParams.delete('tela');window.history.pushState({portalView:next},'',`${url.pathname}${url.search}${url.hash}`);setView(next);window.scrollTo({top:0,behavior:'smooth'})}
+  const [draftSaveError, setDraftSaveError] = useState(false)
+  const mainRef = useRef(null)
+  const previousView = useRef(view)
+  const navigate = next => {
+    if (next === view) return
+    const url = new URL(window.location.href)
+    const route = { form: 'formulario', plan: 'plano' }[next]
+    if (route) url.searchParams.set('tela', route)
+    else url.searchParams.delete('tela')
+    url.hash = ''
+    window.history.pushState({ portalView: next }, '', url)
+    setView(next)
+  }
   useEffect(()=>{const syncView=()=>setView(viewFromUrl());window.addEventListener('popstate',syncView);return()=>window.removeEventListener('popstate',syncView)},[])
-  useEffect(()=>localStorage.setItem('lnt-react-draft',JSON.stringify(draft)),[draft])
+  useEffect(() => {
+    if (previousView.current === view) return
+    previousView.current = view
+    if (view !== 'form') {
+      mainRef.current?.focus({ preventScroll: true })
+      window.scrollTo(0, 0)
+    }
+  }, [view])
+  useEffect(() => {
+    try {
+      localStorage.setItem('lnt-react-draft', JSON.stringify(draft))
+      setDraftSaveError(false)
+    } catch {
+      setDraftSaveError(true)
+    }
+  }, [draft])
+
+  function editDraft(update) {
+    const savedAt = new Date().toISOString()
+    setDraft(current => ({ ...update(current), savedAt }))
+  }
   const loadUserData=()=>Promise.all([listTrainings(),listOwnPlansWithMessages()]).then(([trainings,plans])=>{setItems(trainings);setOwnPlans(plans);setReturnedPlans(plans.filter(plan=>plan.status==='Devolvido'))}).catch(error=>setStatus(`Erro ao carregar dados: ${error.message}`)).finally(()=>setLoading(false))
   useEffect(()=>{loadUserData();supabase?.auth.getUser().then(async({data})=>{if(!data.user)return;const profile=await getCurrentProfile(data.user.id);const name=profile.full_name||data.user.user_metadata?.full_name||'';const isDemoAccount=data.user.email?.trim().toLowerCase()===demoEmail;const managerName=name||(isDemoAccount?'Gestor de Demonstração':'');setProfileName(managerName);if(isDemoAccount){setDraft(current=>current.manager===managerName&&current.area==='Enfermagem'&&current.section==='UTI ADULTO'&&current.trainings?.length>=12?current:createDemoDraft(managerName));setStatus('Modo demonstração: 12 treinamentos fictícios foram carregados.')}else if(managerName)setDraft(current=>current.manager?.trim()?current:{...current,manager:managerName})}).catch(error=>setStatus(`Não foi possível carregar o perfil: ${error.message}`))},[])
   const complete=async()=>{setSaving(true);setStatus('');try{await createPlan(draft);await loadUserData();setDraft({...initialDraft,manager:profileName||draft.manager,trainings:[newTraining()]});setStatus(`${draft.trainings.length} treinamento(s) salvo(s).`);navigate('plan')}catch(error){setStatus(`Não foi possível salvar: ${error.message}`)}finally{setSaving(false)}}
@@ -309,7 +658,17 @@ function UserPortalV2({ onLogout, onChangePassword }) {
     const returnedIds = getReturnedTrainingIds(plan)
     if (!returnedIds.length) {
       setTrainingRevision(null)
-      setDraft({manager:plan.manager,role:plan.manager_role,area:plan.area,section:plan.section||'',headcount:String(plan.headcount),trainings:(plan.trainings||[]).map(training=>({...training,id:crypto.randomUUID()})),confirmed:false});navigate('form');setStatus('Dados carregados para correção. Ao concluir, será criada uma nova versão da LNT.')
+      const returnMessage = plan.review_messages?.find(message => message.author_id === plan.reviewed_by &&
+        !message.returned_training_id && Date.parse(message.created_at) === Date.parse(plan.reviewed_at))
+      setDraft({
+        manager: plan.manager, role: plan.manager_role, area: plan.area, section: plan.section || '',
+        headcount: String(plan.headcount), confirmed: false,
+        trainings: (plan.trainings || []).map(training => ({ ...training, id: crypto.randomUUID() })),
+        savedAt: new Date().toISOString(),
+        returnReason: returnMessage?.message || 'Consulte o histórico de devolutivas da LNT.',
+      })
+      navigate('form')
+      setStatus('Dados carregados para correção. Ao concluir, será criada uma nova versão da LNT.')
       return
     }
 
@@ -355,43 +714,145 @@ function UserPortalV2({ onLogout, onChangePassword }) {
     await loadUserData()
     setStatus('Correções enviadas. A LNT voltou para revisão.')
   }
-  return <>{saving&&<SavingTrainingPage/>}<div className="hospitalBar" aria-hidden="true"/><a className="skip" href="#main">Ir para o conteúdo</a><div className="shell"><Header view={view} setView={navigate} onLogout={onLogout} onChangePassword={onChangePassword}/>{!loading&&!(view==='form'&&trainingRevision)&&<FeedbackPanel plans={returnedPlans} onReply={reply} onRevise={revise}/>}<main id="main">{loading?<p className="loadingState">Carregando dados...</p>:<>{view==='home'&&<Home start={()=>navigate('form')}/>} {view==='form'&&(trainingRevision
-    ? <TrainingCorrectionEditor key={trainingRevision.reviewedAt} revision={trainingRevision}
-        onChange={updateRevisionTraining} onSubmit={sendCorrection}
-        onCancel={()=>{setTrainingRevision(null);navigate('home')}} />
-    : <Wizard draft={draft} setDraft={setDraft} onComplete={complete}/>)} {view==='plan'&&<><ClonePlan plans={ownPlans} sectors={sectors} sections={sections} onCloned={loadUserData}/><Plan items={items} finalize={finalize} addMore={()=>navigate('form')} clear={()=>setItems([])}/></>}</>}</main></div>{status&&<div className="status" role="status" aria-live="polite">{status}</div>}</>
+  return <>
+    {saving && <SavingTrainingPage />}
+    <div className="hospitalBar" aria-hidden="true" />
+    <a className="skip" href="#main">Ir para o conteúdo</a>
+    <div className="shell managerShell">
+      <Header view={view} setView={navigate} onLogout={onLogout} onChangePassword={onChangePassword} />
+      <main id="main" ref={mainRef} tabIndex={-1}>
+        {loading ? <p className="loadingState" role="status">Carregando dados…</p> : <>
+          {!(view === 'form' && trainingRevision) && <FeedbackPanel plans={returnedPlans} onReply={reply} onRevise={revise} />}
+          {view === 'home' && <Home start={() => navigate('form')} openPlan={() => navigate('plan')} draftCount={countDraftTrainings(items)}
+            draft={draft} draftSaveError={draftSaveError} />}
+          {view === 'form' && (trainingRevision
+            ? <TrainingCorrectionEditor key={trainingRevision.reviewedAt} revision={trainingRevision}
+                onChange={updateRevisionTraining} onSubmit={sendCorrection}
+                onCancel={() => { setTrainingRevision(null); navigate('home') }} />
+            : <Wizard draft={draft} setDraft={editDraft} onComplete={complete} draftSaveError={draftSaveError} />)}
+          {view === 'plan' && <Plan items={items} finalize={finalize} addMore={() => navigate('form')}
+            cloneAction={<ClonePlan plans={ownPlans} sectors={sectors} sections={sections} onCloned={loadUserData} />} />}
+        </>}
+      </main>
+    </div>
+    {status && <div className="status" role="status" aria-live="polite">{status}</div>}
+  </>
 }
 
 function Login({ onLogin, onSignUp, configError }) {
-  const [creating,setCreating]=useState(false), [role,setRole]=useState('usuario'), [loginData,setLoginData]=useState({email:'',password:''}), [signupData,setSignupData]=useState({name:'',email:'',password:''}), [error,setError]=useState(''), [notice,setNotice]=useState(''), [loading,setLoading]=useState(false)
+  const [creating, setCreating] = useState(false)
+  const [role, setRole] = useState('usuario')
+  const [email, setEmail] = useState('')
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [loading, setLoading] = useState(false)
   const [recovering, setRecovering] = useState(false)
-  const changePanel=value=>{setCreating(value);setError('');setNotice('')}
-  const submitLogin=async e=>{e.preventDefault();if(!loginData.email.trim()||!loginData.password.trim())return setError('Preencha e-mail e senha para continuar.');setError('');setLoading(true);try{await onLogin(role,loginData.email,loginData.password)}catch(value){setError(value.message)}finally{setLoading(false)}}
-  const submitSignup=async e=>{e.preventDefault();if(!signupData.name.trim()||!signupData.email.trim()||!signupData.password.trim())return setError('Preencha nome, e-mail e senha.');if(signupData.password.length<6)return setError('A senha deve ter pelo menos 6 caracteres.');setError('');setLoading(true);try{const message=await onSignUp(signupData.name,signupData.email,signupData.password);setSignupData({name:'',email:'',password:''});setCreating(false);setNotice(message)}catch(value){setError(value.message)}finally{setLoading(false)}}
-  return <main className="authPage"><PlatformBrand className="authBrand" /><img className="authMascotMobile" src={creating?'/mascote-criar-conta.png':'/mascote-trilha-lnt.png'} alt="" aria-hidden="true"/><section className={`authContainer ${creating?'right-panel-active':''}`}>
-    <div className="authFormContainer authSignUp"><form onSubmit={submitSignup}><p className="eyebrow">Primeiro acesso</p><h1>Crie sua conta</h1><span>Preencha seus dados para começar</span><label><span>Nome completo</span><input type="text" autoComplete="name" value={signupData.name} onChange={e=>setSignupData({...signupData,name:e.target.value})} placeholder="Seu nome completo" /></label><label><span>E-mail</span><input type="email" autoComplete="email" value={signupData.email} onChange={e=>setSignupData({...signupData,email:e.target.value})} placeholder="nome@instituicao.com.br" /></label><label><span>Senha</span><input type="password" autoComplete="new-password" value={signupData.password} onChange={e=>setSignupData({...signupData,password:e.target.value})} placeholder="Mínimo de 6 caracteres" /></label>{creating&&error&&<p className="error" role="alert">{error}</p>}<button className="authAction" disabled={loading||!!configError}>{loading?'Criando...':'Criar conta'}</button><button type="button" className="mobileAuthSwitch" onClick={()=>changePanel(false)}>Já tenho uma conta</button></form></div>
-    <div className="authFormContainer authSignIn">
-      <form onSubmit={submitLogin}>
-        <p className="eyebrow">Bem-vindo de volta</p><h1>Entrar</h1><span>Use sua conta institucional</span>
-        {configError&&<p className="error" role="alert">{configError}</p>}
-        {notice&&<p className="authNotice" role="status">{notice}</p>}
-        <div className="roleSwitch compact" aria-label="Tipo de acesso">
-          <button type="button" className={role==='usuario'?'selected':''} onClick={()=>setRole('usuario')}><b>Usuário</b></button>
-          <button type="button" className={role==='admin'?'selected':''} onClick={()=>setRole('admin')}><b>Administrador</b></button>
+  const [showPassword, setShowPassword] = useState(false)
+  const titleRef = useRef(null)
+  const previousPanel = useRef(creating)
+  useEffect(() => {
+    if (previousPanel.current !== creating) titleRef.current?.focus()
+    previousPanel.current = creating
+  }, [creating])
+
+  function changePanel() {
+    setCreating(!creating)
+    setShowPassword(false)
+    setError('')
+    setNotice('')
+  }
+
+  async function submit(event) {
+    event.preventDefault()
+    if (loading || configError) return
+    const fields = new FormData(event.currentTarget)
+    const name = fields.get('name')?.trim()
+    const password = fields.get('password')
+    setError('')
+    setNotice('')
+    if (!password.trim() || (creating && !name)) {
+      setError(creating ? 'Preencha nome, e-mail e senha.' : 'Preencha e-mail e senha para continuar.')
+      return
+    }
+    setLoading(true)
+    try {
+      if (creating) {
+        setNotice(await onSignUp(name, email.trim(), password))
+        setCreating(false)
+        setShowPassword(false)
+        setRole('usuario')
+      } else {
+        await onLogin(role, email.trim(), password)
+      }
+    } catch (failure) {
+      setError(failure.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return <main className="accessPage">
+    <div className="accessFrame">
+      <PlatformBrand />
+      <section className="accessCard" aria-labelledby="access-title">
+        <div className="accessContent">
+          <h1 id="access-title" ref={titleRef} tabIndex={-1}>{creating ? 'Crie sua conta' : 'Acesse a plataforma'}</h1>
+          <p className="accessIntro">{creating ? 'Use seu e-mail institucional para criar um acesso de usuário.' : 'Entre com seu e-mail institucional.'}</p>
+
+          <form key={creating ? 'signup' : 'login'} className="accessForm" onSubmit={submit} aria-busy={loading}>
+            {configError && <p className="error" role="alert">{configError}</p>}
+            {notice && <p className="authNotice" role="status">{notice}</p>}
+            {creating
+              ? <label className="accessField">Nome completo<input type="text" name="name" autoComplete="name" required /></label>
+              : <fieldset className="accessRoles" disabled={loading}>
+                <legend>Tipo de acesso</legend>
+                <div>
+                  {[['usuario', 'Usuário'], ['admin', 'Administrador']].map(([value, label]) =>
+                    <label key={value}>
+                      <input type="radio" name="role" value={value} checked={role === value} onChange={() => { setRole(value); setError('') }} />
+                      <span>{label}</span>
+                    </label>)}
+                </div>
+              </fieldset>}
+            <label className="accessField">E-mail
+              <input type="email" name="email" autoComplete={creating ? 'email' : 'username'} required
+                value={email} onChange={event => setEmail(event.target.value)} placeholder="nome@instituicao.com.br" />
+            </label>
+            <div className="accessField">
+              <label htmlFor="access-password">Senha</label>
+              <div className="accessPassword">
+                <input id="access-password" name="password" type={showPassword ? 'text' : 'password'}
+                  autoComplete={creating ? 'new-password' : 'current-password'} required
+                  minLength={creating ? 6 : undefined} aria-describedby={creating ? 'access-password-hint' : undefined} />
+                <button type="button" className="accessTextButton" aria-controls="access-password"
+                  onClick={() => setShowPassword(value => !value)}>{showPassword ? 'Ocultar senha' : 'Mostrar senha'}</button>
+              </div>
+              {creating && <small id="access-password-hint">Use pelo menos 6 caracteres.</small>}
+            </div>
+            {!creating && role === 'usuario' && <button type="button" className="accessTextButton accessRecovery"
+              aria-haspopup="dialog" disabled={loading || !!configError} onClick={() => setRecovering(true)}>Esqueci minha senha</button>}
+            {error && <p className="error" role="alert">{error}</p>}
+            <button type="submit" className="primary accessSubmit" disabled={loading || !!configError}>
+              {creating ? (loading ? 'Criando conta…' : 'Criar conta') : (loading ? 'Entrando…' : 'Entrar')}
+            </button>
+          </form>
+
+          <div className="accessSwitch">
+            <span>{creating ? 'Já tem acesso?' : 'Primeiro acesso?'}</span>
+            <button type="button" className="accessTextButton" disabled={loading} onClick={changePanel}>
+              {creating ? 'Voltar para entrar' : 'Criar uma conta'}
+            </button>
+          </div>
         </div>
-        <label><span>E-mail</span><input type="email" autoComplete="email" value={loginData.email} onChange={e=>setLoginData({...loginData,email:e.target.value})} placeholder="nome@instituicao.com.br" /></label>
-        <label><span>Senha</span><input type="password" autoComplete="current-password" value={loginData.password} onChange={e=>setLoginData({...loginData,password:e.target.value})} placeholder="Digite sua senha" /></label>
-        {role === 'usuario' && (
-          <button type="button" className="passwordHelpButton" aria-haspopup="dialog" onClick={() => setRecovering(true)}
-            disabled={loading || !!configError}>Esqueci minha senha</button>
-        )}
-        {!creating&&error&&<p className="error" role="alert">{error}</p>}
-        <button className="authAction" disabled={loading||!!configError}>{loading?'Entrando...':'Entrar'}</button>
-        <button type="button" className="mobileAuthSwitch" onClick={()=>changePanel(true)}>Criar uma conta</button>
-      </form>
+        <div className="accessArt">
+          <p>Levantamento anual<br />de treinamentos</p>
+          <img src={creating ? '/mascote-criar-conta.png' : '/mascote-trilha-lnt.png'}
+            alt="" width="1122" height="1402" decoding="async" />
+        </div>
+      </section>
     </div>
-    <div className="authOverlayContainer"><div className="authOverlay"><div className="authOverlayPanel authOverlayLeft"><img className="authMascot" src="/mascote-criar-conta.png" alt="Mascote apresentando a área de acesso"/><h1>Já possui conta?</h1><p>Entre para continuar seu planejamento anual de treinamentos.</p><button type="button" className="authGhost" onClick={()=>changePanel(false)}>Fazer login</button></div><div className="authOverlayPanel authOverlayRight"><img className="authMascot" src="/mascote-trilha-lnt.png" alt="Mascote dando boas-vindas"/><h1>Olá!</h1><p>Crie sua conta e comece a planejar o desenvolvimento da sua equipe.</p><button type="button" className="authGhost" onClick={()=>changePanel(true)}>Criar minha conta</button></div></div></div>
-  </section>{recovering && <RecoveryRequest email={loginData.email} onClose={() => setRecovering(false)} />}</main>
+    {recovering && <RecoveryRequest email={email} onClose={() => setRecovering(false)} />}
+  </main>
 }
 
 function AdminPortal({ onLogout }) {
@@ -414,6 +875,9 @@ function AdminConversations({ plans, onSend }) {
   return <section className="adminConversations"><header><div><p className="kicker">Acompanhamento</p><h2>Conversas de LNTs devolvidas</h2></div><span>{plans.length}</span></header>{plans.map(plan=><article key={plan.id}><div className="conversationTitle"><b>{plan.area} · {plan.section||'Sem seção'}</b><small>{plan.profiles?.full_name||plan.manager}</small></div><div className="feedbackChat">{(plan.review_messages||[]).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).map(item=><div className={`chatMessage ${item.profiles?.role==='admin'?'admin':'user'}`} key={item.id}><b>{item.profiles?.full_name||'Usuário'}</b><p>{item.message}</p><time>{new Date(item.created_at).toLocaleString('pt-BR')}</time></div>)}</div><form onSubmit={async event=>{event.preventDefault();const text=(drafts[plan.id]||'').trim();if(!text)return;await onSend(plan.id,text);setDrafts(current=>({...current,[plan.id]:''}))}}><textarea value={drafts[plan.id]||''} onChange={event=>setDrafts(current=>({...current,[plan.id]:event.target.value}))} placeholder="Responder ao gestor" maxLength="2000"/><button className="primary">Enviar resposta</button></form></article>)}</section>
 }
 
+const dayInMs = 86_400_000
+const planQueueDate = plan => Date.parse(plan.submitted_at) || Date.parse(plan.created_at)
+
 function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
   const [plans,setPlans]=useState([])
   const [loading,setLoading]=useState(true)
@@ -422,11 +886,14 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
   const [notice,setNotice]=useState('')
   const [notifications,setNotifications]=useState([])
   const [notificationsOpen,setNotificationsOpen]=useState(false)
+  const notificationButton = useRef(null)
+  const [refreshing, setRefreshing] = useState(false)
   const [page,setPage]=useState('home')
   const showOverview=page==='calendar'
   function selectPage(next){
     if(next==='calendar'){
-      if(statusFilter==='Em elaboração') setStatusFilter('')
+      if (overdueOnly) setOverdueOnly(false)
+      if (statusFilter === 'Em elaboração' || overdueOnly) setStatusFilter('')
       if(areaFilter&&!plans.some(p=>p.area===areaFilter&&p.status!=='Em elaboração'&&p.status!=='Substituído'))setAreaFilter('')
     }
     setPage(next);window.scrollTo(0,0)
@@ -436,14 +903,39 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
   const [areaFilter,setAreaFilter]=useState('')
   const [statusFilter,setStatusFilter]=useState('')
   const [priorityFilter,setPriorityFilter]=useState('')
+  const [oldestFirst, setOldestFirst] = useState(false)
+  const [overdueOnly, setOverdueOnly] = useState(false)
   const [returnReasons,setReturnReasons]=useState({})
   const [stagedReturns,setStagedReturns]=useState({})
   const [reviewedReturn,setReviewedReturn]=useState(null)
   const seenPending=useRef(new Set())
   const reviewTarget=useRef(null)
+  const queueTitle = useRef(null)
+
+  function clearFilters() {
+    setQuery('')
+    setAreaFilter('')
+    setStatusFilter('')
+    setPriorityFilter('')
+    setOverdueOnly(false)
+  }
+
+  function showOverdueQueue() {
+    clearFilters()
+    setStatusFilter('Aguardando revisão')
+    setOverdueOnly(true)
+    setOldestFirst(true)
+    if (page === 'review') queueTitle.current?.focus()
+    else setPage('review')
+  }
+
+  useEffect(() => {
+    if (page === 'review' && overdueOnly) queueTitle.current?.focus()
+  }, [page, overdueOnly])
 
   const openPlanReview = planId => {
     reviewTarget.current = planId
+    setOverdueOnly(false)
     setPage('review')
     setOpenPlan(planId)
   }
@@ -490,6 +982,14 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
   }
 
   const load=()=>listPlansForReview().then(data=>{setPlans(data);setLoadError('');return data}).catch(value=>{setLoadError(`Não foi possível carregar as LNTs. ${value.message}`);return null}).finally(()=>setLoading(false))
+  const refreshPlans = async () => {
+    setRefreshing(true)
+    try {
+      if (await load()) setNotice('LNTs atualizadas.')
+    } finally {
+      setRefreshing(false)
+    }
+  }
 
   useEffect(()=>{let active=true;const register=(plan,message)=>{const item={id:`${plan.id}-${Date.now()}`,planId:plan.id,area:plan.area,section:plan.section,message,createdAt:new Date().toISOString()};setNotifications(current=>[item,...current].slice(0,20));setNotice(message)};const refresh=async(show=false)=>{const data=await load();if(!active||!data)return;const pending=data.filter(plan=>plan.status==='Aguardando revisão');const fresh=pending.filter(plan=>!seenPending.current.has(plan.id));seenPending.current=new Set(pending.map(plan=>plan.id));if(show&&fresh.length)fresh.forEach(plan=>register(plan,`Nova LNT: ${plan.area}${plan.section?` · ${plan.section}`:''}`))};refresh(false);const channel=supabase?.channel('admin-dashboard-v2').on('postgres_changes',{event:'UPDATE',schema:'public',table:'plans'},payload=>{if(payload.new?.status==='Aguardando revisão'){register(payload.new,`Nova LNT enviada: ${payload.new.area||'setor não informado'}`);refresh(false)}}).subscribe();const timer=window.setInterval(()=>refresh(true),30000);return()=>{active=false;window.clearInterval(timer);if(channel)supabase.removeChannel(channel)}},[])
   useEffect(()=>{if(!notice)return;const timer=window.setTimeout(()=>setNotice(''),8000);return()=>window.clearTimeout(timer)},[notice])
@@ -504,7 +1004,9 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
   const submitted=plans.filter(p=>!['Em elaboração','Substituído'].includes(p.status))
   const submittedAreas=sectors.filter(area=>submitted.some(p=>p.area===area))
   const trainings=submitted.reduce((total,plan)=>total+(plan.trainings?.length||0),0)
-  const overdue=pending.filter(plan=>Date.now()-new Date(plan.submitted_at||plan.created_at).getTime()>3*86400000).length
+  const now = Date.now()
+  const isOverdue = plan => plan.status === 'Aguardando revisão' && now - planQueueDate(plan) > 3 * dayInMs
+  const overdue = pending.filter(isOverdue).length
   const coverage=Math.round((submittedAreas.length/sectors.length)*100)||0
   const filterAreas = showOverview
     ? areas.filter(area => submitted.some(plan => plan.area === area))
@@ -513,23 +1015,61 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
   const filtered=plans.filter(plan=>{
     const matchesQuery = !normalizedQuery || matchesPlanSearch(plan, normalizedQuery)
       || plan.trainings?.some(item => normalizeSearch(item.topic || '').includes(normalizedQuery))
-    return matchesQuery&&(!areaFilter||plan.area===areaFilter)&&(!statusFilter||plan.status===statusFilter)&&(!priorityFilter||(plan.trainings||[]).some(item=>item.priority===priorityFilter))
+    return matchesQuery && (!overdueOnly || isOverdue(plan)) &&
+      (!areaFilter || plan.area === areaFilter) && (!statusFilter || plan.status === statusFilter) &&
+      (!priorityFilter || (plan.trainings || []).some(item => item.priority === priorityFilter))
+  }).sort((a, b) => {
+    const first = planQueueDate(a)
+    const second = planQueueDate(b)
+    if (!Number.isFinite(first)) return Number.isFinite(second) ? 1 : 0
+    if (!Number.isFinite(second)) return -1
+    return oldestFirst ? first - second : second - first
   })
 
-  return <><div className="hospitalBar"/><div className="shell adminShellV2">
+  return <><div className="hospitalBar" aria-hidden="true"/><a className="skip" href="#admin-main">Ir para o conteúdo</a><div className="shell adminShellV2">
     <header className="topbar adminTopbarV2">
       <PlatformBrand context="Central administrativa · Ciclo 2027" />
       <div className="adminHeaderActions">
-        <button className="smallButton adminPasswordButton" type="button" aria-haspopup="dialog" onClick={onChangePassword}>Alterar senha</button>
-        <button className="smallButton adminPasswordButton" type="button" aria-haspopup="dialog" onClick={onResetUserPassword}>Redefinir senha de usuário</button>
-        <div className="notificationHub"><button className="notificationBell" type="button" aria-label={`${notifications.length} notificações`} aria-expanded={notificationsOpen} onClick={()=>setNotificationsOpen(value=>!value)}>🔔{notifications.length>0&&<b>{notifications.length}</b>}</button>{notificationsOpen&&<div className="notificationPanel"><header><strong>Notificações</strong><button type="button" onClick={()=>setNotifications([])}>Limpar</button></header>{notifications.length?notifications.map(item=><button type="button" key={item.id} onClick={()=>{setStatusFilter('');setAreaFilter('');setPriorityFilter('');setQuery(item.area||'');openPlanReview(item.planId);setNotificationsOpen(false)}}><b>{item.message}</b><small>{new Date(item.createdAt).toLocaleString('pt-BR')}</small></button>):<p>Nenhuma notificação nova.</p>}</div>}</div>
-        <button className="logoutButton" onClick={onLogout}>Sair</button>
+        <div className="notificationHub" onKeyDown={event => {
+          if (event.key === 'Escape' && notificationsOpen) {
+            setNotificationsOpen(false)
+            notificationButton.current?.focus()
+          }
+        }}>
+          <button ref={notificationButton} className="notificationBell" type="button"
+            aria-label={`Notificações (${notifications.length})`} aria-expanded={notificationsOpen}
+            aria-controls={notificationsOpen ? 'admin-notifications' : undefined} onClick={() => setNotificationsOpen(value => !value)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
+            {notifications.length > 0 && <b aria-hidden="true">{notifications.length}</b>}
+          </button>
+          {notificationsOpen && <div className="notificationPanel" id="admin-notifications">
+            <header><strong>Notificações</strong><button type="button" disabled={!notifications.length} onClick={() => {
+              setNotifications([])
+              notificationButton.current?.focus()
+            }}>Limpar</button></header>
+            {notifications.length ? notifications.map(item => <button type="button" key={item.id} onClick={() => {
+              setStatusFilter('')
+              setAreaFilter('')
+              setPriorityFilter('')
+              setQuery(item.area || '')
+              openPlanReview(item.planId)
+              setNotificationsOpen(false)
+            }}><b>{item.message}</b><small>{new Date(item.createdAt).toLocaleString('pt-BR')}</small></button>)
+              : <p>Nenhuma notificação nova.</p>}
+          </div>}
+        </div>
+        <AccountMenu onChangePassword={onChangePassword} onResetUserPassword={onResetUserPassword} onLogout={onLogout} />
       </div>
     </header>
-    <main className="adminPage adminDashboardV2">{error&&<p className="error" role="alert">{error}</p>}{loadError&&<p className="error" role="alert">{loadError}</p>}{notice&&<p className="authNotice" role="status">{notice}</p>}
-      <header className="centralTitle"><div><span>EDUCAÇÃO CONTINUADA &nbsp; / &nbsp; CICLO 2027</span>
-        <h1>Central de LNTs</h1></div><button className="refreshButton" type="button" onClick={load}>↻ Atualizar LNTs</button></header>
-      <div className="centralLayout"><AdminNav page={page} select={selectPage}/><div style={{minWidth:0}}>
+    <main className="adminPage adminDashboardV2" id="admin-main" tabIndex={-1}>
+      <header className="centralTitle"><h1>Central de LNTs</h1>
+        <button className="refreshButton" type="button" disabled={loading || refreshing} onClick={refreshPlans}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1.8 7.1M20 4v6h-6" /></svg>
+          {refreshing ? 'Atualizando…' : 'Atualizar LNTs'}
+        </button>
+      </header>
+      {error&&<p className="error" role="alert">{error}</p>}{loadError&&<p className="error" role="alert">{loadError}</p>}{notice&&<p className="authNotice" role="status">{notice}</p>}
+      <div className="centralLayout"><AdminNav page={page} select={selectPage}/><div className="centralContent">
       {!loading && !loadError && <Executive plans={plans} sectors={sectors} page={page} selectPage={selectPage}/>}
       {loading&&<p role="status">Carregando LNTs…</p>}
       <div hidden={!['calendar','review'].includes(page)} className="workArea">
@@ -538,31 +1078,55 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
         ['Há mais de 3 dias',overdue,'Dentro da fila de revisão'],
         ['Aprovadas',approved.length,'LNTs com parecer favorável'],
         ['Adesão dos setores',coverage+'%',submittedAreas.length+' de '+sectors.length+' setores com envio']
-      ].map(([name,value,hint])=><article key={name}><div>{name}<Help name={name}/></div><b>{value}</b><small>{hint}</small></article>)}</section>}
+      ].map(([name, value, hint]) => <article key={name}>
+        <div>{name}<Help name={name} /></div><b>{value}</b><small>{hint}</small>
+        {name === 'Há mais de 3 dias' && <button type="button" className="overdueQueueButton"
+          onClick={showOverdueQueue} aria-label="Ver LNTs aguardando revisão há mais de 3 dias">Ver na fila</button>}
+      </article>)}</section>}
       <div className="workTitle"><div><h2>{showOverview?'Calendário e envios':'Revisão de LNTs'}</h2>
         <p>{showOverview?'Selecione um dia para ver a agenda. Os filtros também se aplicam aos arquivos exportados.':'Busque uma LNT e abra a análise para aprovar ou solicitar ajustes.'}</p></div>
-      <ClonePlan plans={plans} sectors={sectors} sections={sections} admin onCloned={async()=>{setStatusFilter('Aguardando revisão');setAreaFilter('');setQuery('');setPriorityFilter('');await load()}}/>
+      <ClonePlan plans={plans} sectors={sectors} sections={sections} admin
+        onCloned={async () => { clearFilters(); setStatusFilter('Aguardando revisão'); await load() }}/>
       </div>
       <section className="adminFiltersV2" aria-label="Filtros das LNTs">
         <label className="adminSearch"><span>Buscar</span><input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Gestor, protocolo, setor ou tema"/></label>
         <label><span>Setor</span><select value={areaFilter} onChange={event=>setAreaFilter(event.target.value)}><option value="">Todos os setores</option>{filterAreas.map(area=><option key={area}>{area}</option>)}</select></label>
-        <label><span>Status</span><select value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}>
+        <label><span>Status</span><select value={statusFilter} onChange={event => {
+          setStatusFilter(event.target.value)
+          if (event.target.value !== 'Aguardando revisão') setOverdueOnly(false)
+        }}>
           <option value="">{showOverview ? 'Todos os envios' : 'Todos'}</option>
           <option>Aguardando revisão</option><option>Devolvido</option><option>Aprovado</option>
           {!showOverview && <option>Em elaboração</option>}
         </select></label>
         <label><span>Prioridade</span><select value={priorityFilter} onChange={event=>setPriorityFilter(event.target.value)}><option value="">Todas</option>{priorities.map(priority=><option key={priority}>{priority}</option>)}</select></label>
-        <button type="button" onClick={()=>{setQuery('');setAreaFilter('');setStatusFilter('');setPriorityFilter('')}}>Limpar filtros</button>
+        <button type="button" onClick={clearFilters}>Limpar filtros</button>
       </section>
       {showOverview ? <SubmittedPlansOverview plans={plans} loading={loading} loadError={loadError} query={query}
         area={areaFilter} status={statusFilter} priority={priorityFilter} onReview={openPlanReview} /> :
         <section className="reviewQueue adminQueueV2">
-        <div className="queueTitle">
-          <h2>Fila de trabalho</h2>
-          <p>{filtered.length} resultado{filtered.length===1?'':'s'} · ordenados do mais recente</p>
+        <div className="queueTitle reviewQueueToolbar">
+          <div>
+            <h2 ref={queueTitle} tabIndex={-1}>Fila de trabalho</h2>
+            <p role="status">{filtered.length} resultado{filtered.length === 1 ? '' : 's'}{overdueOnly ? ' · aguardando há mais de 3 dias' : ''}</p>
+          </div>
+          <div className="reviewQueueOptions">
+            {overdueOnly && <button type="button" className="smallButton" onClick={() => {
+              setOverdueOnly(false)
+              queueTitle.current?.focus()
+            }}>Remover filtro de espera</button>}
+            <div>
+              <label htmlFor="review-queue-order">Ordenar envios</label>
+              <select id="review-queue-order" value={oldestFirst ? 'oldest' : 'recent'}
+                onChange={event => setOldestFirst(event.target.value === 'oldest')}>
+                <option value="recent">Mais recentes</option>
+                <option value="oldest">Mais antigos</option>
+              </select>
+            </div>
+          </div>
         </div>
         {loading ? <p className="loadingState">Carregando LNTs...</p> : filtered.length ? filtered.map(plan => {
-          const age = Math.max(0, Math.floor((Date.now() - new Date(plan.submitted_at || plan.created_at).getTime()) / 86400000))
+          const age = Math.max(0, Math.floor((now - planQueueDate(plan)) / dayInMs))
           const isOpen = openPlan === plan.id
           const revisionKey = plan.id + ':' + (plan.submitted_at || '')
           const reasons = stagedReturns[revisionKey] || {}
@@ -575,7 +1139,7 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
                 <span className={'workStatus ' + statusClass}>{plan.status}</span>
                 <h3>{plan.area}</h3>
                 <p>{plan.section || 'Seção não informada'} · {plan.profiles?.full_name || plan.manager}</p>
-                <small>Protocolo {plan.protocol || 'em geração'} · {plan.trainings?.length || 0} treinamentos {plan.status === 'Aguardando revisão' && <>· há {age} dia{age === 1 ? '' : 's'}</>}</small>
+                <small>Protocolo {plan.protocol || 'em geração'} · {plan.trainings?.length || 0} treinamentos {plan.status === 'Aguardando revisão' && Number.isFinite(age) && <>· há {age} dia{age === 1 ? '' : 's'}</>}</small>
               </div>
               <button type="button" id={`review-plan-${plan.id}`} className="reviewButton" aria-expanded={isOpen} onClick={() => setOpenPlan(isOpen ? null : plan.id)}>
                 {isOpen ? 'Fechar' : 'Analisar LNT'}

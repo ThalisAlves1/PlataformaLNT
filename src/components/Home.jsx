@@ -34,12 +34,13 @@ export default function Home({page,select,plans,tracking,rows,editing,open}){
     const key='2027-'+String(i+1).padStart(2,'0')
     return items.filter(x=>x.a.date?.startsWith(key))
   })
+  const hasMonthlyData = months.some(month => month.length > 0)
   const max=Math.max(1,...months.map(m=>m.length))
   function choose(k){setMode(k);more(10);search('')}
   return <section className="daily">
     <div className="dailyHead"><div><small>{br(today)} · Educação Continuada</small>
       <h2>{home?'Visão geral':'Central de pendências'}</h2></div>
-      <button onClick={()=>select('review')}>Revisão geral · {reviews} LNTs na fila →</button></div>
+      <button onClick={()=>select('review')}>Revisão · {reviews} {reviews === 1 ? 'LNT' : 'LNTs'} na fila <span aria-hidden="true">→</span></button></div>
     {!rows?<p role="status">{tracking.loading?'Carregando execução…':'Dados de execução indisponíveis. Verifique a conexão ou a simulação na aba Execução.'}</p>:<>
     <div className="dailyTools"><label>Setor <select value={area} onChange={e=>{setArea(e.target.value);more(10)}}><option value="">Todos os setores</option>
       {[...new Set(rows.map(a=>a.sector))].sort().map(s=><option key={s}>{s}</option>)}</select></label>
@@ -49,10 +50,10 @@ export default function Home({page,select,plans,tracking,rows,editing,open}){
     <p>Os prazos incluem treinamentos e avaliações. Sem reagendamento, vale a data sugerida. Uma ação pode ter mais de um alerta.</p>
     {home&&<div className="dailyCharts">
       <article><h3>Execução por mês previsto</h3><small>Realizados / previstos · exclui cancelados</small>
-      <div className="monthBars">{months.map((m,i)=>{
+      {hasMonthlyData ? <div className="monthBars">{months.map((m,i)=>{
         const done=m.filter(x=>x.a.r.status==='Realizado').length
         return <div key={i}><small>{done}/{m.length}</small><div style={{height:96*m.length/max}}><i style={{height:96*done/max}}/></div>{'Jan Fev Mar Abr Mai Jun Jul Ago Set Out Nov Dez'.split(' ')[i]}</div>
-      })}</div></article>
+      })}</div> : <p>Nenhum treinamento previsto para este recorte.</p>}</article>
       <article><h3>Cobertura de conclusão <Help name="Cobertura de conclusão"/></h3>
         <strong>{pct(stats.rate)}</strong>
         {stats.rate!=null&&<progress aria-label="Cobertura" max="100" value={stats.rate}/>}

@@ -1,0 +1,290 @@
+body:has(.managerShell) { background: var(--lnt-canvas); }
+
+.managerShell {
+  width: min(100%, 1280px);
+  color: var(--lnt-ink);
+}
+
+.managerShell .primary {
+  background: var(--lnt-action);
+  color: white;
+  box-shadow: none;
+}
+
+.managerShell .primary:hover:not(:disabled) { background: var(--lnt-action-hover); }
+
+.portalHeader.topbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 12px 0 18px;
+  border-bottom: 1px solid var(--lnt-divider);
+}
+
+.portalHeader .brandLogo { width: 228px; }
+
+.portalHeader nav.portalSections {
+  display: flex;
+  flex-wrap: wrap;
+  width: auto;
+  margin: 0;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+}
+
+.portalHeader .portalSections button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--lnt-muted);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.portalHeader .portalSections button:hover { background: var(--lnt-soft); }
+
+.portalHeader .portalSections button[aria-current] {
+  color: var(--lnt-action);
+  border-color: var(--lnt-divider);
+  background: var(--lnt-soft);
+}
+
+.managerHome {
+  display: grid;
+  gap: 20px;
+}
+
+.managerWelcome, .managerProgress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .6fr);
+  border: 1px solid var(--lnt-divider);
+  border-radius: 20px;
+  background: var(--lnt-surface);
+  box-shadow: var(--lnt-shadow);
+}
+
+.managerWelcome { overflow: hidden; }
+
+.managerWelcomeCopy {
+  align-self: center;
+  padding: clamp(24px, 5vw, 64px);
+}
+
+.managerWelcomeCopy .kicker {
+  color: var(--lnt-action);
+  margin: 0 0 14px;
+}
+
+.managerWelcomeCopy h1 {
+  margin: 0;
+  max-width: 19ch;
+  font-size: clamp(34px, 4.2vw, 56px);
+  line-height: 1.08;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+
+.managerWelcomeCopy > p:not(.kicker) {
+  max-width: 49ch;
+  margin: 16px 0 24px;
+  color: var(--lnt-muted);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.managerWelcomeCopy > p.draftSaveNotice {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+
+.managerHomeActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.managerHomeActions button {
+  min-height: 48px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.managerHomeActions .primary span { margin-inline-start: 5px; }
+
+.managerSecondary {
+  border: 1px solid var(--lnt-control-border);
+  background: var(--lnt-surface);
+  color: var(--lnt-action);
+  padding: 10px 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.managerSecondary:hover { background: var(--lnt-soft); }
+
+.managerWelcomeArt {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: end center;
+  background: radial-gradient(ellipse at 52% 70%, #d2ece5, transparent 78%), #e7f3ef;
+  padding: 14px 18px 0;
+}
+
+.managerWelcomeArt::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(#006c6744 1px, transparent 1px);
+  background-size: 20px 20px;
+  mask-image: linear-gradient(#000, transparent 90%);
+}
+
+.managerWelcomeArt img {
+  display: block;
+  width: min(100%, 310px);
+  height: auto;
+}
+
+.managerProgress {
+  align-items: center;
+  gap: 20px;
+  padding: clamp(20px, 3vw, 32px);
+}
+
+.managerProgress h2 { margin: 0 0 4px; font-size: 19px; }
+.managerProgress p { margin: 0; color: var(--lnt-muted); line-height: 1.5; }
+
+.managerProgressMeter {
+  display: grid;
+  gap: 8px;
+  color: var(--lnt-muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.managerProgressMeter strong { color: var(--lnt-ink); font-size: 20px; }
+
+.managerProgressMeter progress {
+  width: 100%;
+  height: 10px;
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  background: var(--lnt-soft);
+  accent-color: var(--lnt-action);
+}
+
+.managerProgressMeter progress::-webkit-progress-bar { background: var(--lnt-soft); border-radius: 8px; }
+.managerProgressMeter progress::-webkit-progress-value { background: var(--lnt-action); border-radius: 8px; }
+.managerProgressMeter progress::-moz-progress-bar { background: var(--lnt-action); border-radius: 8px; }
+
+.planEmpty {
+  padding: 24px;
+  background: var(--lnt-canvas);
+  border-radius: 12px;
+  color: var(--lnt-muted);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.managerShell .plan {
+  border: 1px solid var(--lnt-divider);
+  border-radius: 20px;
+  box-shadow: var(--lnt-shadow);
+}
+
+.managerShell .plan > header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.managerShell .plan h1 {
+  margin: 8px 0 12px;
+  font-size: clamp(28px, 4vw, 42px);
+  line-height: 1.16;
+}
+
+.managerShell .planActions {
+  display: flex;
+  justify-content: start;
+  flex-flow: row wrap;
+  gap: 8px;
+}
+
+.managerShell .planActions > button {
+  flex: initial;
+  width: auto;
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.managerShell .planActions .clonePlanPanel { margin: 0; }
+.managerShell .planActions .clonePlanPanel > button { min-height: 44px; }
+
+.managerShell .plan .stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.managerShell .plan .stats span {
+  min-width: 0;
+  padding: clamp(8px, 2vw, 16px);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.managerShell .plan .stats b { font-size: clamp(21px, 3vw, 28px); }
+
+.plan .minimumModal {
+  max-width: min(480px, calc(100% - 32px));
+  max-height: 90vh;
+  padding: 24px;
+  margin: auto;
+  border: 1px solid var(--lnt-divider);
+  border-radius: 16px;
+  color: var(--lnt-ink);
+}
+
+.plan .minimumModal::backdrop { background: #13363899; }
+.plan .minimumModal button { min-height: 44px; }
+
+@media (max-width: 900px) {
+  .portalHeader.topbar { grid-template-columns: minmax(0, 1fr) auto; }
+  .portalHeader nav.portalSections {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: start;
+    padding-inline: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .managerWelcome, .managerProgress { grid-template-columns: minmax(0, 1fr); }
+  .managerWelcomeArt { display: none; }
+  .managerProgress { gap: 12px; }
+}
+
+@media (max-width: 500px) {
+  .portalHeader nav.portalSections {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .portalHeader .portalSections button { padding-inline: 4px; }
+  .managerShell .planActions > :is(button, .clonePlanPanel),
+  .managerShell .planActions .clonePlanPanel > button { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan .minimumModal { animation: none; }
+}

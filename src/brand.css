@@ -1,3 +1,89 @@
+:root {
+  --lnt-ink: #133638;
+  --lnt-muted: #456467;
+  --lnt-action: #006c67;
+  --lnt-action-hover: #00534f;
+  --lnt-soft: #e7f3f0;
+  --lnt-canvas: #f2f7f6;
+  --lnt-surface: #fff;
+  --lnt-divider: #d5e4e1;
+  --lnt-control-border: #809c98;
+  --lnt-focus: #006c67;
+  --lnt-shadow: 0 16px 40px #1038350d;
+}
+
+:is(.accessPage, .managerShell, .adminShellV2, .skip) :focus-visible,
+.skip:focus-visible {
+  outline: 3px solid var(--lnt-focus);
+  outline-offset: 3px;
+}
+
+.accountMenu {
+  position: relative;
+  z-index: 10;
+  justify-self: end;
+}
+
+.accountMenu summary {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 12px;
+  color: var(--lnt-action);
+  background: var(--lnt-surface);
+  border: 1px solid var(--lnt-divider);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+}
+
+.accountMenu summary::-webkit-details-marker { display: none; }
+.accountMenu summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.accountMenu[open] summary,
+.accountMenu summary:hover { background: var(--lnt-soft); }
+
+.accountMenuOptions {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: calc(100% + 6px);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 6px;
+  border: 1px solid var(--lnt-divider);
+  border-radius: 12px;
+  background: var(--lnt-surface);
+  box-shadow: var(--lnt-shadow);
+}
+
+.accountMenuOptions button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--lnt-ink);
+  font-size: 14px;
+  font-weight: 800;
+  text-align: start;
+  cursor: pointer;
+}
+
+.accountMenuOptions button:hover { background: var(--lnt-soft); }
+
 .brand,
 .authBrand {
   display: grid;

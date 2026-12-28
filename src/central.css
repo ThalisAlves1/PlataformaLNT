@@ -1,17 +1,39 @@
-﻿body:has(.adminShellV2){background:#f2f6f8}
-.adminShellV2 .adminDashboardV2{padding-top:0}
+body:has(.adminShellV2){background:var(--lnt-canvas)}
+.adminShellV2 .adminDashboardV2{padding:0;background:transparent;box-shadow:none}
 .adminDashboardV2 [hidden]{display:none!important}
-.adminShellV2 .adminTopbarV2{position:relative;z-index:12}
+.adminShellV2 .adminTopbarV2{position:relative;z-index:12;padding:6px 0 16px;margin-bottom:0;border-bottom:1px solid var(--lnt-divider)}
+.adminTopbarV2 .adminHeaderActions{flex-wrap:wrap}
 .centralTitle,.workTitle{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
-.centralTitle{padding:20px 0 18px}
-.centralTitle span,.metricInfo small{color:#006e70;font-size:11px;font-weight:800;letter-spacing:1.7px}
-.adminDashboardV2 .centralTitle h1{font-size:clamp(26px,3vw,36px);line-height:1.15;letter-spacing:-1px;color:#12394b;margin:6px 0 0}
-.adminDashboardV2 .taskNav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px;gap:4px;background:white;border:1px solid #d6e4e8;border-radius:16px;box-shadow:0 4px 12px #17394809;position:sticky;top:6px;z-index:8;margin:0 0 20px}
-.taskNav button{border:none;border-radius:11px;background:transparent;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;min-height:48px;color:#305263;font:inherit;font-size:14px;font-weight:700}
-.taskNav svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px;flex:none}
-.taskNav button:hover{background:#eef7f7}
-.taskNav button[aria-current]{background:#006e72;color:white;box-shadow:0 3px 6px #00484e22}
-.adminDashboardV2 :focus-visible,.metricInfo button:focus-visible{outline:3px solid #e28f18;outline-offset:3px}
+.adminDashboardV2 .centralTitle{padding:24px 0;align-items:center;flex-direction:row}
+.metricInfo small{color:#006e70;font-size:11px;font-weight:800;letter-spacing:1.7px}
+.adminDashboardV2 .centralTitle h1{font-size:clamp(26px,3vw,38px);line-height:1.15;letter-spacing:-1px;color:var(--lnt-ink);margin:0}
+.centralLayout{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:20px}
+.centralContent{min-width:0}
+.taskNav{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:4px;width:204px;max-width:100%;
+ padding:10px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;
+ background:var(--lnt-surface);border:1px solid var(--lnt-divider);border-radius:16px;
+}
+.taskNavHeading{display:flex;align-items:center;justify-content:space-between;gap:4px;padding-inline-start:8px;color:var(--lnt-muted);font-size:13px;font-weight:800}
+.taskNavGroup{display:grid;gap:4px}
+.taskNavGroup + .taskNavGroup{border-top:1px solid var(--lnt-divider);padding-top:7px;margin-top:4px}
+.taskNavGroup p{margin:0;padding:4px 10px;color:var(--lnt-muted);font-size:12px;font-weight:800}
+.taskNav button{
+ display:flex;align-items:center;gap:10px;min-width:0;min-height:44px;padding:8px 10px;
+ border:1px solid transparent;border-radius:8px;background:transparent;color:var(--lnt-muted);
+ cursor:pointer;font:inherit;font-size:14px;font-weight:800;text-align:start;
+}
+.taskNav .collapseNav{display:grid;place-items:center;width:44px;padding:0;flex:none}
+.taskNav svg,.refreshButton svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px;flex:none}
+.taskNav button:hover{background:var(--lnt-soft)}
+.taskNav button[aria-current]{background:var(--lnt-action);color:white}
+.taskNav.mini{width:66px}
+.taskNav.mini :is(span,.taskNavGroup p){display:none}
+.taskNav.mini .taskNavHeading{justify-content:center;padding:0}
+.taskNav.mini .taskNavItem{justify-content:center;padding-inline:4px}
+.centralTitle .refreshButton{display:inline-flex;gap:8px;align-items:center;min-height:44px}
+.centralTitle .refreshButton:disabled{opacity:.65;cursor:wait}
+.adminDashboardV2 :focus-visible,.metricInfo button:focus-visible{outline:3px solid var(--lnt-focus);outline-offset:3px}
 .adminDashboardV2 :is(button,select,input,textarea){scroll-margin-top:100px}
 .centralNumbers,.director .directorStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:14px 0 22px}
 .centralNumbers article,.adminDashboardV2 .directorStats>div{background:white;border:1px solid #dbe7eb;border-radius:15px;padding:16px 18px;color:#24485a;font-size:14px;line-height:1.45;font-weight:600;box-shadow:0 3px 10px #11384305;min-width:0;overflow-wrap:anywhere}
@@ -21,6 +43,37 @@
 .centralNumbers article:last-child{border-top-color:#117784}
 .centralNumbers b,.director .directorStats strong{display:block;font-weight:750;font-size:28px;color:#123749;line-height:1.25;margin:6px 0 3px;font-variant-numeric:tabular-nums}
 .centralNumbers small{color:#536d78;font-size:13px;font-weight:500}
+.overdueQueueButton {
+  display: block;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--lnt-action);
+  font: inherit;
+  font-weight: 800;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.reviewQueueToolbar, .reviewQueueOptions {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.reviewQueueOptions > div { display: grid; gap: 4px; }
+.reviewQueueOptions label { color: var(--lnt-muted); font-size: 13px; font-weight: 800; }
+.reviewQueueOptions select, .reviewQueueOptions button { min-height: 44px; }
+.reviewQueueOptions select {
+  border: 1px solid var(--lnt-control-border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--lnt-surface);
+  color: var(--lnt-ink);
+}
 .workTitle{margin:18px 0 14px}
 .workTitle .clonePlanPanel{margin:0}
 .workTitle h2,.adminDashboardV2 .director h2{font-size:23px;margin:0;color:#123749;letter-spacing:-.5px}
@@ -52,27 +105,25 @@
 .metricInfo p{font-size:15px;line-height:1.6;margin:4px 0;color:#345161}
 .metricInfo aside{background:#edf8f6;border-radius:12px;padding:15px;margin:20px 0;color:#00635d}
 .metricInfo button{width:100%;background:#006e72;color:white;padding:12px;font-size:15px;border:0;border-radius:10px;font-weight:700;cursor:pointer}
-@media(max-width:1130px){.director.goals .directorStats{grid-template-columns:repeat(3,minmax(0,1fr))}.taskNav button{flex-direction:column;gap:4px;padding:7px 2px;font-size:13px}}
+@media(max-width:1130px){.director.goals .directorStats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:800px){
  .centralNumbers,.adminDashboardV2 .director .directorStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
  .centralNumbers article,.adminDashboardV2 .directorStats>div{padding:12px;font-size:13px}
- .adminDashboardV2 .taskNav{grid-template-columns:repeat(3,minmax(0,1fr));position:static}
  .workTitle{gap:10px}
- .centralTitle{gap:10px;padding:12px 0}
+ .adminDashboardV2 .centralTitle{gap:12px;padding:16px 0}
  .goalFilters label,.goalFilters select{width:100%}
  .adminDashboardV2 .goalTable{max-height:65vh}
 }
-@media(max-width:440px){.adminDashboardV2 .taskNav button{font-size:12px}.centralNumbers small{font-size:12px}.adminDashboardV2 .directorStats strong{font-size:20px}.adminDashboardV2 .director .directorStats{grid-template-columns:1fr}}
-.centralLayout{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:18px}
-.adminDashboardV2 .centralLayout .taskNav{grid-template-columns:1fr;padding:9px;top:12px;max-height:94vh;overflow:auto}
-.centralLayout .taskNav button{justify-content:flex-start;padding:0 14px;flex-direction:row}
-.centralLayout .taskNav.mini span{display:none}
+@media(max-width:440px){.centralNumbers small{font-size:12px}.adminDashboardV2 .directorStats strong{font-size:20px}.adminDashboardV2 .director .directorStats{grid-template-columns:1fr}}
 .daily{color:#183e51;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .dailyHead,.dailyTools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.dailyHead{background:linear-gradient(115deg,#103849,#006e72);padding:22px;border-radius:18px;color:white}
-.daily .dailyHead h2{color:white;margin:6px 0 0;font-size:26px}
+.dailyHead{background:var(--lnt-surface);border:1px solid var(--lnt-divider);border-radius:16px;padding:clamp(16px,3vw,26px);color:var(--lnt-ink)}
+.daily .dailyHead h2{color:var(--lnt-ink);margin:6px 0 0;font-size:26px}
+.daily .dailyHead small{color:var(--lnt-muted)}
 .daily button:not(.metricHelp){cursor:pointer;font:inherit;font-weight:650;color:#006366;border-radius:12px;border:1px solid #d4e5e7;padding:12px;background:white}
 .daily button:hover:not(:disabled),.daily button[aria-pressed=true]{background:#e2f6f3;border-color:#04837f}
+.daily .dailyHead button{background:var(--lnt-action);color:white;border-color:var(--lnt-action)}
+.daily .dailyHead button:hover:not(:disabled){background:var(--lnt-action-hover)}
 .daily select,.daily input{width:auto;max-width:100%;border:1px solid #cadde1;padding:10px;border-radius:9px;background:white;color:#183e51}
 .daily p{font-size:14px;color:#516979;margin:4px 0;line-height:1.5}
 .dailyCards,.dailyCharts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
@@ -94,11 +145,13 @@
 .dailyRow i{width:11px;height:11px;border-radius:50%;background:#85969d}
 .dailyRow .red{background:#c54137}.dailyRow .green{background:#008064}.dailyRow .amber{background:#dfa008}
 @media(max-width:1000px){
- .centralLayout{display:block}
- .adminDashboardV2 .centralLayout .taskNav{position:static;grid-template-columns:repeat(4,minmax(0,1fr))}
- .centralLayout .taskNav .collapseNav{display:none}
- .centralLayout .taskNav.mini span{display:inline}
- .centralLayout .taskNav button{justify-content:center;flex-direction:column;padding:5px;font-size:12px}
+ .centralLayout{grid-template-columns:minmax(0,1fr);gap:16px}
+ .taskNav,.taskNav.mini{position:static;width:100%;grid-template-columns:repeat(4,minmax(0,1fr));max-height:none;overflow:visible}
+ .taskNavHeading{display:none}
+ .taskNavGroup{display:contents}
+ .taskNavGroup p{display:none}
+ .taskNav.mini span{display:inline}
+ .taskNav .taskNavItem{justify-content:center;flex-direction:column;gap:4px;padding:6px 2px;font-size:13px;text-align:center}
  .dailyCharts{grid-template-columns:1fr}
 }
 @media(max-width:650px){
@@ -107,8 +160,15 @@
  .dailyRow span{grid-column:2}
  .dailyTools>*{min-width:0;width:100%}
  .daily article{padding:12px}
- .centralLayout .taskNav button{font-size:11px!important}
 }
+@media(max-width:500px){
+ .adminShellV2 .adminTopbarV2{align-items:center;gap:8px}
+ .adminTopbarV2 .brandLogo{width:180px}
+ .adminTopbarV2 .adminHeaderActions{width:auto;gap:6px}
+ .taskNav,.taskNav.mini{padding:6px}
+ .taskNav .taskNavItem{font-size:12px;min-height:54px}
+}
+@media(max-width:355px){.taskNav,.taskNav.mini{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sectorQueue{display:flex;gap:8px;flex-wrap:wrap;font-size:13px}
 .portfolioNav{justify-content:flex-start;margin-bottom:14px}
 .portfolioNav button{cursor:pointer;border:1px solid #cbdde1;background:white;color:#174756;font:inherit;font-weight:650;padding:12px;border-radius:12px}

@@ -42,20 +42,38 @@ export function Help({name}){
     </dialog>,document.body)}</>
 }
 
-const tabs=[
- ['home','Início','M3 10L12 3L21 10V21H15V14H9V21H3Z'],
- ['alerts','Pendências','M5 16H19L18 13V9A6 6 0 0 0 6 9V13ZM10 20H14'],
- ['calendar','Calendário','M4 5h16v16H4z M8 3v4m8-4v4M4 10h16M8 14h2m4 0h2m-8 3h2'],
- ['review','Revisão','M5 4h14v17H5z M9 3h6v3H9z M8 13l3 3 5-6'],
- ['tracking','Execução','M5 4v16l14-8z'],
- ['goals','Indicadores','M4 4v16h16M8 16v-5m5 5V6m5 10v-8'],
- ['monthly','Fechamento','M6 3h9l4 4v14H6z M14 3v5h5M9 14l2 2 5-5'],
- ['reports','Relatórios','M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5']
+const tabGroups = [
+  { tabs: [['home', 'Início', 'M3 10L12 3L21 10V21H15V14H9V21H3Z']] },
+  { name: 'Planejamento', tabs: [
+    ['review', 'Revisão', 'M5 4h14v17H5z M9 3h6v3H9z M8 13l3 3 5-6'],
+    ['calendar', 'Calendário', 'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16M8 14h2m4 0h2m-8 3h2'],
+  ] },
+  { name: 'Acompanhamento', tabs: [
+    ['alerts', 'Pendências', 'M5 16H19L18 13V9A6 6 0 0 0 6 9V13ZM10 20H14'],
+    ['tracking', 'Execução', 'M5 4v16l14-8z'],
+    ['goals', 'Indicadores', 'M4 4v16h16M8 16v-5m5 5V6m5 10v-8'],
+    ['monthly', 'Fechamento', 'M6 3h9l4 4v14H6z M14 3v5h5M9 14l2 2 5-5'],
+    ['reports', 'Relatórios', 'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5'],
+  ] },
 ]
 export function AdminNav({page,select}){
-  const [mini,toggle]=useState(false)
-  return <nav className={'taskNav'+(mini?' mini':'')} aria-label="Áreas da Central"><button className="collapseNav" aria-expanded={!mini} title={mini?"Expandir menu":"Recolher menu"} onClick={()=>toggle(!mini)}>{mini?"»":"« Recolher"}</button>{tabs.map(([key,title,path])=>
-    <button key={key} title={title} aria-label={title} type="button" aria-current={key===page?'page':undefined} onClick={()=>select(key)}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path}/></svg><span>{title}</span>
-    </button>)}</nav>
+  const [collapsed, setCollapsed] = useState(false)
+  return <nav className={collapsed ? 'taskNav mini' : 'taskNav'} aria-label="Áreas da Central">
+    <div className="taskNavHeading">
+      <span>Menu</span>
+      <button className="collapseNav" type="button" aria-expanded={!collapsed}
+        aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'} onClick={() => setCollapsed(value => !value)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M9 5v14" /></svg>
+      </button>
+    </div>
+    {tabGroups.map(({ name, tabs }) => <div className="taskNavGroup" key={name || 'home'}>
+      {name && <p>{name}</p>}
+      {tabs.map(([key, title, path]) =>
+        <button className="taskNavItem" key={key} title={collapsed ? title : undefined} aria-label={title}
+          type="button" aria-current={key === page ? 'page' : undefined} onClick={() => select(key)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg><span>{title}</span>
+        </button>)}
+    </div>
+    )}
+  </nav>
 }
