@@ -792,12 +792,18 @@ function Login({ onLogin, onSignUp, configError }) {
   }
 
   return <main className="accessPage">
-    <div className="accessFrame">
-      <PlatformBrand />
-      <section className="accessCard" aria-labelledby="access-title">
+    <section className="accessCard" aria-labelledby="access-title">
+        <div className="accessArt" aria-hidden="true">
+          <img className="accessArtBackdrop" src="/login-formas-lnt.webp" alt="" width="1124" height="1399" decoding="async" />
+          <img className="accessMascot" src={creating ? '/mascote-criar-conta.png' : '/mascote-trilha-lnt.png'}
+            alt="" width="1122" height="1402" decoding="async" />
+        </div>
         <div className="accessContent">
-          <h1 id="access-title" ref={titleRef} tabIndex={-1}>{creating ? 'Crie sua conta' : 'Acesse a plataforma'}</h1>
-          <p className="accessIntro">{creating ? 'Use seu e-mail institucional para criar um acesso de usuário.' : 'Entre com seu e-mail institucional.'}</p>
+          <header className="accessHeading">
+            <PlatformBrand />
+            <h1 id="access-title" ref={titleRef} tabIndex={-1}>{creating ? 'Crie sua conta' : 'Acesse a plataforma'}</h1>
+            <p className="accessIntro">{creating ? 'Use seu e-mail institucional para criar um acesso de usuário.' : 'Entre com seu e-mail institucional.'}</p>
+          </header>
 
           <form key={creating ? 'signup' : 'login'} className="accessForm" onSubmit={submit} aria-busy={loading}>
             {configError && <p className="error" role="alert">{configError}</p>}
@@ -824,8 +830,15 @@ function Login({ onLogin, onSignUp, configError }) {
                 <input id="access-password" name="password" type={showPassword ? 'text' : 'password'}
                   autoComplete={creating ? 'new-password' : 'current-password'} required
                   minLength={creating ? 6 : undefined} aria-describedby={creating ? 'access-password-hint' : undefined} />
-                <button type="button" className="accessTextButton" aria-controls="access-password"
-                  onClick={() => setShowPassword(value => !value)}>{showPassword ? 'Ocultar senha' : 'Mostrar senha'}</button>
+                <button type="button" className="accessPasswordToggle" aria-controls="access-password"
+                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'} title={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                  onClick={() => setShowPassword(value => !value)}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z" />
+                    <circle cx="12" cy="12" r="2.5" />
+                    {showPassword && <path d="M4 4l16 16" />}
+                  </svg>
+                </button>
               </div>
               {creating && <small id="access-password-hint">Use pelo menos 6 caracteres.</small>}
             </div>
@@ -844,13 +857,7 @@ function Login({ onLogin, onSignUp, configError }) {
             </button>
           </div>
         </div>
-        <div className="accessArt">
-          <p>Levantamento anual<br />de treinamentos</p>
-          <img src={creating ? '/mascote-criar-conta.png' : '/mascote-trilha-lnt.png'}
-            alt="" width="1122" height="1402" decoding="async" />
-        </div>
-      </section>
-    </div>
+    </section>
     {recovering && <RecoveryRequest email={email} onClose={() => setRecovering(false)} />}
   </main>
 }

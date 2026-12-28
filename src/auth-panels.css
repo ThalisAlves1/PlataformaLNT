@@ -33,57 +33,68 @@
 .accessPage {
   min-height: 100vh;
   display: grid;
-  align-items: center;
-  padding: clamp(20px, 4vw, 56px);
-  background: var(--lnt-canvas);
+  place-items: center;
+  padding: clamp(22px, 4vw, 56px);
+  background: radial-gradient(ellipse at 14% 100%, #f6f3e9 0%, transparent 48%),
+    radial-gradient(ellipse at 88% 0%, #e1efea 0%, transparent 52%), #e9eeec;
   color: var(--lnt-ink);
-}
-
-.accessFrame {
-  width: min(100%, 1024px);
-  margin-inline: auto;
-}
-
-.accessFrame > .brand {
-  margin-bottom: clamp(20px, 3vw, 32px);
-}
-
-.accessFrame .brand small {
-  color: var(--lnt-muted);
-  font-size: 13px;
 }
 
 .accessCard {
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-  border: 1px solid var(--lnt-divider);
-  border-radius: 24px;
+  gap: clamp(20px, 3.5vw, 52px);
+  width: min(100%, 1112px);
+  min-height: 632px;
+  padding: clamp(14px, 1.8vw, 22px);
+  border: 1px solid #e0eae6;
+  border-radius: 38px;
   background: var(--lnt-surface);
-  box-shadow: var(--lnt-shadow);
-  overflow: hidden;
+  box-shadow: 0 28px 72px #10383518;
 }
 
 .accessContent {
+  align-self: center;
+  justify-self: center;
+  width: min(100%, 412px);
   min-width: 0;
-  padding: clamp(28px, 5vw, 64px);
+  padding: 24px clamp(10px, 1.7vw, 24px);
+}
+
+.accessHeading {
+  text-align: center;
+}
+
+.accessHeading .brand {
+  justify-items: center;
+  gap: 5px;
+  margin-bottom: 25px;
+}
+
+.accessHeading .brandLogo { width: 202px; }
+
+.accessHeading .brand small {
+  color: var(--lnt-muted);
+  font-size: 12px;
 }
 
 .accessContent h1 {
-  margin: 0 0 8px;
-  font-size: clamp(28px, 3vw, 44px);
+  margin: 0 0 6px;
+  font-size: clamp(28px, 3vw, 40px);
   line-height: 1.14;
-  letter-spacing: -.04em;
+  letter-spacing: -.045em;
 }
 
 .accessIntro {
-  margin: 0 0 24px;
+  margin: 0 0 22px;
   color: var(--lnt-muted);
+  font-size: 15px;
   line-height: 1.55;
 }
 
 .accessForm {
   display: grid;
-  gap: 16px;
+  gap: 14px;
 }
 
 .accessForm .error {
@@ -112,7 +123,11 @@
 .accessRoles > div {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--lnt-divider);
+  border-radius: 14px;
+  background: #f0f5f3;
 }
 
 .accessRoles label {
@@ -121,18 +136,20 @@
   gap: 8px;
   align-items: center;
   justify-content: center;
-  min-height: 46px;
-  padding: 8px;
-  border: 1px solid var(--lnt-control-border);
+  min-height: 44px;
+  padding: 5px;
+  border: 1px solid transparent;
   border-radius: 10px;
   cursor: pointer;
 }
 
 .accessRoles label:has(:checked) {
   color: var(--lnt-action);
-  background: var(--lnt-soft);
-  border-color: var(--lnt-action);
+  background: var(--lnt-surface);
+  border-color: #bdcec7;
 }
+
+.accessRoles label:focus-within { outline: 2px solid var(--lnt-focus); outline-offset: -2px; }
 
 .accessRoles input {
   width: 16px;
@@ -143,7 +160,7 @@
 
 .accessField {
   display: grid;
-  gap: 8px;
+  gap: 4px;
 }
 
 .accessField small {
@@ -156,20 +173,52 @@
   width: 100%;
   min-width: 0;
   min-height: 48px;
-  padding: 10px 12px;
-  border: 1px solid var(--lnt-control-border);
-  border-radius: 10px;
-  background: var(--lnt-surface);
+  padding: 8px 8px 8px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--lnt-control-border);
+  border-radius: 7px 7px 0 0;
+  background: #f7faf8;
   color: var(--lnt-ink);
   font-size: 16px;
   font-weight: 500;
 }
 
+.accessField input::placeholder { color: var(--lnt-muted); }
+
 .accessPassword {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
+  border-bottom: 1px solid var(--lnt-control-border);
+  border-radius: 7px 7px 0 0;
+  background: #f7faf8;
+}
+
+.accessPassword input { border: 0; background: transparent; }
+
+.accessPasswordToggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--lnt-muted);
+  cursor: pointer;
+}
+
+.accessPasswordToggle:hover { color: var(--lnt-action); background: var(--lnt-soft); }
+
+.accessPasswordToggle svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .accessTextButton {
@@ -187,72 +236,67 @@
 
 .accessTextButton:hover { color: var(--lnt-action-hover); }
 .accessTextButton:disabled { opacity: .55; cursor: not-allowed; }
-.accessRecovery { justify-self: start; margin-block: -8px; }
+.accessRecovery { justify-self: end; margin-block: -7px; }
 
 .accessSubmit.primary {
-  min-height: 48px;
-  border-radius: 10px;
-  background: var(--lnt-action);
+  min-height: 50px;
+  border-radius: 999px;
+  background: #163b3b;
   box-shadow: none;
 }
 
-.accessSubmit:hover:not(:disabled) { background: var(--lnt-action-hover); }
+.accessSubmit:hover:not(:disabled) { background: var(--lnt-action); }
 
 .accessSwitch {
   display: flex;
   flex-wrap: wrap;
   gap: 0 8px;
   align-items: center;
-  margin-top: 20px;
-  padding-top: 10px;
-  border-top: 1px solid var(--lnt-divider);
+  justify-content: center;
+  margin-top: 12px;
   color: var(--lnt-muted);
   font-size: 14px;
 }
 
 .accessArt {
   position: relative;
-  isolation: isolate;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  align-items: end;
+  place-items: center;
   min-width: 0;
-  padding: clamp(24px, 4vw, 48px) clamp(24px, 4vw, 48px) 0;
-  background: radial-gradient(ellipse at 52% 68%, #187976, transparent 72%), #103f43;
-  color: white;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #aee7d6;
 }
 
-.accessArt::before {
-  content: '';
+.accessArtBackdrop {
   position: absolute;
   inset: 0;
-  z-index: -1;
-  background-image: radial-gradient(#ffffff38 1px, transparent 1px);
-  background-size: 22px 22px;
-  mask-image: linear-gradient(transparent 12%, #000 75%);
-}
-
-.accessArt p {
-  margin: 0;
-  max-width: 16ch;
-  font-size: clamp(23px, 2.6vw, 37px);
-  font-weight: 800;
-  line-height: 1.16;
-  letter-spacing: -.035em;
-}
-
-.accessArt img {
   width: 100%;
-  height: auto;
-  max-height: 420px;
-  object-fit: contain;
-  object-position: center bottom;
+  height: 100%;
+  object-fit: cover;
 }
 
-@media (max-width: 760px) {
-  .accessPage { align-items: start; padding: 24px 16px; }
-  .accessCard { grid-template-columns: minmax(0, 1fr); border-radius: 18px; }
-  .accessFrame { max-width: 480px; }
-  .accessContent { padding: clamp(18px, 6vw, 36px); }
-  .accessArt { display: none; }
+.accessMascot {
+  position: absolute;
+  width: min(84%, 460px);
+  height: 78%;
+  object-fit: contain;
+  transform: translateY(4%);
+  filter: drop-shadow(0 18px 18px #12494052);
+}
+
+@media (max-width: 800px) {
+  .accessPage { align-items: start; padding: 16px 12px; }
+  .accessCard { grid-template-columns: minmax(0, 1fr); gap: 0; width: min(100%, 488px); min-height: 0; padding: 10px; border-radius: 25px; }
+  .accessContent { padding: 18px 12px 6px; }
+  .accessHeading .brand { margin-bottom: 17px; }
+  .accessHeading .brandLogo { width: 176px; }
+  .accessIntro { margin-bottom: 18px; }
+  .accessArt { height: clamp(112px, 25vw, 166px); border-radius: 16px; }
+  .accessArtBackdrop { object-position: center 32%; }
+  .accessMascot { inset: 8px 0 auto; margin-inline: auto; width: clamp(128px, 38%, 170px); height: auto; transform: none; }
+}
+
+@media (max-width: 360px) {
+  .accessRoles label { font-size: 13px; gap: 4px; }
 }
