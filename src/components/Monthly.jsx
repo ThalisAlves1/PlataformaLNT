@@ -4,9 +4,11 @@ import {supabase} from '../lib/supabase'
 import {monthly,compare,headers,methods,months,label,analysisFields,actionFields,phases} from '../lib/monthly'
 import {todayBR,br} from '../lib/tracking'
 import './monthly.css'
+import Portfolio from './Portfolio'
+import {portfolio} from '../lib/portfolio'
 
 const empty=(month,sector)=>({period:month+'-01',sector,analysis:{},actions:[],staff:null})
-export default function Monthly({rows,active}){
+export default function Monthly({rows,active,plans,sectors,catalog}){
   const now=todayBR()
   const [month,setMonth]=useState(now.startsWith('2027')?now.slice(0,7):'2027-01')
   const [sector,setSector]=useState('')
@@ -32,6 +34,8 @@ export default function Monthly({rows,active}){
   const calc=m=>monthly(scoped,m,records?.[m]?.staff)
   const prev=months[months.indexOf(month)-1]
   const stats=monthly(scoped,month,form.staff)
+  const inputs=form.analysis.indicators||{}
+  const items=portfolio(stats,scoped,month,plans,sectors,sector,inputs)
   const table=compare(stats,prev&&calc(prev))
   const pending=Object.values(records||{}).flatMap(x=>x.actions.map(a=>({...a,month:x.period.slice(0,7)}))).filter(a=>a.phase!=='Concluída')
   function update(changes){
@@ -44,6 +48,8 @@ export default function Monthly({rows,active}){
   async function save(e){
     e.preventDefault()
     if(!draft||busy)return
+    const problem=items.find(m=>m.error)
+    if(problem){fail(problem.name+' · '+problem.error);return}
     if(draft.actions.some(a=>!a.what?.trim()||!a.who?.trim()||!a.when||
       (a.phase==='Concluída'&&(!a.check?.trim()||!a.act?.trim())))){
       fail('Informe ação, função responsável e prazo. Para concluir, registre a verificação e o ajuste.')
@@ -63,16 +69,16 @@ export default function Monthly({rows,active}){
     lock(true);fail('')
     try{
       const {monthlyPdf}=await import('../lib/monthlyPdf')
-      monthlyPdf(saved,table,stats.summary).save('HUSF-Educacao-Continuada-'+month+'-'+(sector||'Geral').replace(/[^a-zA-Z0-9À-ÿ-]/g,'-')+'.pdf')
+      monthlyPdf(saved,table,stats.summary,items).save('HUSF-Educacao-Continuada-'+month+'-'+(sector||'Geral').replace(/[^a-zA-Z0-9À-ÿ-]/g,'-')+'.pdf')
     }catch(e){fail('Falha ao gerar o relatório. '+e.message)}finally{lock(false)}
   }
   const disabled=busy||!!draft
   return <section className="director monthly">
-    <h2>Fechamento mensal</h2><p>Escolha o mês, confira os indicadores e registre a análise e o plano de ação. Use <b>?</b> para entender cada cálculo.</p>
+    <h2>{catalog?'Indicadores da Educação Continuada':'Fechamento mensal'}</h2><p>Escolha o mês, confira os indicadores e registre a análise e o plano de ação. Use <b>?</b> para entender cada cálculo.</p>
     <div className="goalFilters">
       <label>Mês de referência<select disabled={disabled} value={month} onChange={e=>jump(e.target.value)}>{months.map(m=><option key={m} value={m}>{label(m)}</option>)}</select></label>
       <label>Setor atendido<select disabled={disabled} value={sector} onChange={e=>{setRecords(null);setSector(e.target.value)}}>
-        <option value="">Todos os setores</option>{[...new Set(rows.map(a=>a.sector))].sort().map(x=><option key={x}>{x}</option>)}
+        <option value="">Todos os setores</option>{[...new Set([...sectors,...rows.map(a=>a.sector)])].sort().map(x=><option key={x}>{x}</option>)}
       </select></label>
       <button disabled={disabled||!records||!active} onClick={download}>PDF mensal da Diretoria</button>
       <button disabled={disabled} onClick={()=>reload(retry+1)}>Recarregar dados mensais</button>
@@ -81,6 +87,10 @@ export default function Monthly({rows,active}){
     {!records&&!error&&<p>Carregando análise…</p>}
     {records&&active&&<>
       <p>A análise geral e o quadro institucional são independentes dos registros por setor. Os indicadores usam os treinamentos do filtro selecionado.</p>
+      {catalog&&<><Portfolio key={sector+month} busy={busy} items={items} inputs={inputs} update={indicators=>update({analysis:{...form.analysis,indicators}})}/>
+        <button disabled={!draft||busy} onClick={save}>Salvar indicadores e fechamento</button>
+        {draft&&<button disabled={busy} onClick={()=>{setDraft(null);fail('')}}>Descartar edição</button>}
+        <p role="status">{error||notice||(draft?'Alterações ainda não salvas.':'')}</p></>}
       <p>{stats.summary}</p>
       <div className="goalTable"><table><thead><tr>{headers.map(h=><th key={h}>{h}{['Variação','Sem base¹','Diferença'].includes(h)&&<Help name={h}/>}</th>)}</tr></thead><tbody>
         {table.map(row=><tr key={row[0]}>{row.map((v,i)=><td key={i}>{i===0?<>{v}<Help name={v}/></>:i===2?<b>{v}</b>:v}</td>)}</tr>)}

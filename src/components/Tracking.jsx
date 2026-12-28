@@ -1,4 +1,4 @@
-import {Help} from './AdminNav'
+﻿import {Help} from './AdminNav'
 import {useEffect,useState} from 'react'
 import {supabase} from '../lib/supabase'
 import {todayBR,trackingRows,totals,br,plus} from '../lib/tracking'
@@ -86,14 +86,15 @@ function Editor({row,save,busy,close}){
   </form>
 }
 
-export default function Tracking({plans,tracking}){
+export default function Tracking({plans,tracking,editing,edit}){
   const {records,error,loading,refresh}=tracking
   const [sector,filter]=useState('')
   const [query,search]=useState('')
   const [mode,show]=useState('')
-  const [editing,edit]=useState(null)
+
   const [busy,lock]=useState(false)
   const [msg,tell]=useState('')
+  useEffect(()=>{if(editing)tell('')},[editing])
   const rows=trackingRows(plans,records)
   const scoped=rows.filter(a=>!sector||a.sector===sector)
   const s=totals(scoped),all=totals(rows)

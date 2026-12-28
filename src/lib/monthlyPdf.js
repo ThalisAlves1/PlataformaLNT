@@ -2,7 +2,8 @@
 import autoTable from 'jspdf-autotable'
 import {headers,analysisFields,actionFields,methods,label} from './monthly.js'
 import {br,todayBR} from './tracking.js'
-export function monthlyPdf({period,sector,analysis,actions,revision},rows,summary){
+import {roadmap} from './roadmap.js'
+export function monthlyPdf({period,sector,analysis,actions,revision},rows,summary,items=[]){
   const doc=new jsPDF('landscape','mm','a4')
   const dark=[16,52,73],teal=[0,111,107]
   const title='Educação Continuada · '+label(period.slice(0,7))
@@ -29,6 +30,16 @@ export function monthlyPdf({period,sector,analysis,actions,revision},rows,summar
     for(const [key,name] of Object.entries(actionFields))lines.push([name,key==='when'?br(a[key]):a[key]?.trim()||'A definir'])
   }
   autoTable(doc,{...opts,willDrawPage:()=>header('ANÁLISE CRÍTICA    /    5W2H E PDCA'),body:lines,columnStyles:{0:{cellWidth:68,fontStyle:'bold'}}})
+  if(items.length){
+    doc.addPage()
+    autoTable(doc,{...opts,willDrawPage:()=>header('PAINEL DE INDICADORES   /   TRAÇO = SEM BASE'),
+      head:[['Indicador','Base','Resultado','Direção','Fonte ou evidência']],
+      body:items.map(m=>[m.id+'. '+m.name+(m.context?' · '+m.context:''),m.base.replace('→',' para '),m.result+(m.missing?' (parcial)':''),m.direction,analysis.indicators?.[m.id]?.source||m.source]),
+      styles:{...opts.styles,fontSize:9,cellPadding:1.6}})
+    doc.addPage()
+    autoTable(doc,{...opts,willDrawPage:()=>header('PLANO INSTITUCIONAL 2027   /   PROPOSTA PARA VALIDAÇÃO'),
+      head:[['Etapa','Responsáveis propostos','Ações','Entrega']],body:roadmap,columnStyles:{0:{cellWidth:40},1:{cellWidth:45},3:{cellWidth:60}}})
+  }
   const pages=doc.getNumberOfPages()
   for(let i=1;i<=pages;i++){
     doc.setPage(i).setFont('helvetica','normal').setTextColor(...dark).setFontSize(9)

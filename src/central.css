@@ -63,3 +63,57 @@
  .adminDashboardV2 .goalTable{max-height:65vh}
 }
 @media(max-width:440px){.adminDashboardV2 .taskNav button{font-size:12px}.centralNumbers small{font-size:12px}.adminDashboardV2 .directorStats strong{font-size:20px}.adminDashboardV2 .director .directorStats{grid-template-columns:1fr}}
+.centralLayout{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:18px}
+.adminDashboardV2 .centralLayout .taskNav{grid-template-columns:1fr;padding:9px;top:12px;max-height:94vh;overflow:auto}
+.centralLayout .taskNav button{justify-content:flex-start;padding:0 14px;flex-direction:row}
+.centralLayout .taskNav.mini span{display:none}
+.daily{color:#183e51;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.dailyHead,.dailyTools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dailyHead{background:linear-gradient(115deg,#103849,#006e72);padding:22px;border-radius:18px;color:white}
+.daily .dailyHead h2{color:white;margin:6px 0 0;font-size:26px}
+.daily button:not(.metricHelp){cursor:pointer;font:inherit;font-weight:650;color:#006366;border-radius:12px;border:1px solid #d4e5e7;padding:12px;background:white}
+.daily button:hover:not(:disabled),.daily button[aria-pressed=true]{background:#e2f6f3;border-color:#04837f}
+.daily select,.daily input{width:auto;max-width:100%;border:1px solid #cadde1;padding:10px;border-radius:9px;background:white;color:#183e51}
+.daily p{font-size:14px;color:#516979;margin:4px 0;line-height:1.5}
+.dailyCards,.dailyCharts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.dailyCards button{text-align:left}
+.daily strong{display:block;font-size:29px;margin-top:6px}
+.dailyCards button:nth-child(n+3) strong{color:#ae3f32}
+.dailyCharts{grid-template-columns:1.8fr 1fr}
+.daily article{background:white;padding:18px;border:1px solid #dbe7eb;border-radius:16px;min-width:0;overflow:auto}
+.daily h3{margin:0 0 10px;font-size:17px}
+.daily progress{accent-color:#00807a;width:100%}
+.monthBars{display:flex;align-items:end;justify-content:space-between;gap:4px;min-width:416px;margin-top:15px;font-size:12px;text-align:center}
+.monthBars>div{flex:1}
+.monthBars>div>div{display:flex;align-items:end;background:#d2e8ea;margin:5px auto;width:78%;border-radius:4px 4px 0 0}
+.monthBars i{background:#007873;width:100%}
+.daily details{margin:14px 0;font-size:14px}
+.daily summary{cursor:pointer;color:#006e72}
+.daily button.dailyRow{width:100%;display:grid;grid-template-columns:12px 1.5fr 1fr auto;gap:14px;text-align:left;align-items:center;border:0;border-top:1px solid #e3ecef;border-radius:0;color:#193f50;font-size:14px;overflow-wrap:anywhere}
+.dailyRow small{display:block;margin-top:5px;font-weight:400;color:#516979}
+.dailyRow i{width:11px;height:11px;border-radius:50%;background:#85969d}
+.dailyRow .red{background:#c54137}.dailyRow .green{background:#008064}.dailyRow .amber{background:#dfa008}
+@media(max-width:1000px){
+ .centralLayout{display:block}
+ .adminDashboardV2 .centralLayout .taskNav{position:static;grid-template-columns:repeat(4,minmax(0,1fr))}
+ .centralLayout .taskNav .collapseNav{display:none}
+ .centralLayout .taskNav.mini span{display:inline}
+ .centralLayout .taskNav button{justify-content:center;flex-direction:column;padding:5px;font-size:12px}
+ .dailyCharts{grid-template-columns:1fr}
+}
+@media(max-width:650px){
+ .dailyCards{grid-template-columns:1fr 1fr}
+ .daily button.dailyRow{grid-template-columns:12px 1fr;gap:6px}
+ .dailyRow span{grid-column:2}
+ .dailyTools>*{min-width:0;width:100%}
+ .daily article{padding:12px}
+ .centralLayout .taskNav button{font-size:11px!important}
+}
+.sectorQueue{display:flex;gap:8px;flex-wrap:wrap;font-size:13px}
+.portfolioNav{justify-content:flex-start;margin-bottom:14px}
+.portfolioNav button{cursor:pointer;border:1px solid #cbdde1;background:white;color:#174756;font:inherit;font-weight:650;padding:12px;border-radius:12px}
+.portfolioNav button[aria-pressed=true]{background:#006e72;color:white}
+.portfolio summary{cursor:pointer;line-height:1.6}
+.portfolio summary b{float:right;color:#006e72}
+.portfolio small{display:block;font-weight:400;color:#526a76}
+.portfolio h3,.portfolio article{background:#edf6f6;padding:12px;border-radius:10px;margin:14px 0 4px}

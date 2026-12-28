@@ -1,16 +1,19 @@
-import {Help} from './AdminNav'
+﻿import {Help} from './AdminNav'
 import {executive,scope} from '../lib/executive'
 import {report} from '../lib/executivePdf'
 import './executive.css'
 import {useState} from 'react'
 import {trainingGroups,trainingReport} from '../lib/trainingReports'
 import Tracking,{useTracking} from './Tracking'
+import Home from './Home'
 import Goals from './Goals'
 import Monthly from './Monthly'
 import {trackingRows,totals} from '../lib/tracking'
 
 export default function Executive({plans,sectors,page,selectPage}){
   const tracking=useTracking()
+  const [editing,edit]=useState(null)
+  const [detail,setDetail]=useState(false)
   const data=executive(plans,sectors)
   const available=!tracking.error&&!tracking.loading&&!tracking.temporary
   if(available){
@@ -25,11 +28,17 @@ export default function Executive({plans,sectors,page,selectPage}){
     trainingReport(selected,evaluation).save('HUSF-'+(evaluation?'Indicadores':'PAT')+'-2027-'+label+'.pdf')
   }
   return <>
-    <div hidden={page!=='goals'}>
+    {['home','alerts'].includes(page)&&<Home page={page} select={selectPage} plans={plans} editing={editing}
+      open={row=>{edit(row);selectPage('tracking')}} tracking={tracking} rows={available?trackingRows(plans,tracking.records):null}/>}
+    {page==='goals'&&<div className="dailyTools portfolioNav">
+      <button aria-pressed={!detail} onClick={()=>setDetail(false)}>20 indicadores e plano</button>
+      <button aria-pressed={detail} onClick={()=>setDetail(true)}>Por LNT</button>
+    </div>}
+    <div hidden={page!=='goals'||!detail}>
       {available?<Goals rows={trackingRows(plans,tracking.records)}/>:<p role="status">{tracking.loading?'Carregando indicadores…':'Indicadores indisponíveis. Confira a conexão em Execução.'}</p>}
     </div>
-    <div hidden={page!=='monthly'}><Monthly rows={trackingRows(plans,tracking.records)} active={available}/></div>
-    <div hidden={page!=='tracking'}><Tracking plans={plans} tracking={tracking}/></div>
+    <div hidden={page!=='monthly'&&(page!=='goals'||detail)}><Monthly plans={plans} sectors={sectors} catalog={page==='goals'} rows={trackingRows(plans,tracking.records)} active={available}/></div>
+    <div hidden={page!=='tracking'}><Tracking editing={editing} edit={edit} plans={plans} tracking={tracking}/></div>
     <section hidden={page!=='reports'} className="director reports">
     <h2>Relatórios e visão executiva</h2>
     <p>Baixe o resumo anual ou escolha um setor para gerar o plano e os indicadores.</p>

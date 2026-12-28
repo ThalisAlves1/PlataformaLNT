@@ -1,4 +1,4 @@
-﻿import {useId,useRef} from 'react'
+﻿import {useId,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 
 const guide={
@@ -43,6 +43,8 @@ export function Help({name}){
 }
 
 const tabs=[
+ ['home','Início','M3 10L12 3L21 10V21H15V14H9V21H3Z'],
+ ['alerts','Pendências','M5 16H19L18 13V9A6 6 0 0 0 6 9V13ZM10 20H14'],
  ['calendar','Calendário','M4 5h16v16H4z M8 3v4m8-4v4M4 10h16M8 14h2m4 0h2m-8 3h2'],
  ['review','Revisão','M5 4h14v17H5z M9 3h6v3H9z M8 13l3 3 5-6'],
  ['tracking','Execução','M5 4v16l14-8z'],
@@ -51,8 +53,9 @@ const tabs=[
  ['reports','Relatórios','M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5']
 ]
 export function AdminNav({page,select}){
-  return <nav className="taskNav" aria-label="Áreas da Central">{tabs.map(([key,title,path])=>
-    <button key={key} type="button" aria-current={key===page?'page':undefined} onClick={()=>select(key)}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path}/></svg>{title}
+  const [mini,toggle]=useState(false)
+  return <nav className={'taskNav'+(mini?' mini':'')} aria-label="Áreas da Central"><button className="collapseNav" aria-expanded={!mini} title={mini?"Expandir menu":"Recolher menu"} onClick={()=>toggle(!mini)}>{mini?"»":"« Recolher"}</button>{tabs.map(([key,title,path])=>
+    <button key={key} title={title} aria-label={title} type="button" aria-current={key===page?'page':undefined} onClick={()=>select(key)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path}/></svg><span>{title}</span>
     </button>)}</nav>
 }

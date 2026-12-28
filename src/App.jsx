@@ -1,4 +1,4 @@
-import {AdminNav,Help} from './components/AdminNav'
+﻿import {AdminNav,Help} from './components/AdminNav'
 import { useEffect, useRef, useState } from 'react'
 import Executive from './components/Executive'
 import { approvePlan, createPlan, getCurrentProfile, isPasswordRecovery, isSupabaseConfigured, listOwnPlansWithMessages, listPlansForReview, listTrainings, resubmitCorrectedTrainings, returnPlanForRevision, returnReviewedPlan, sendReviewMessage, submitPlansForReview, supabase } from './lib/supabase'
@@ -422,14 +422,14 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
   const [notice,setNotice]=useState('')
   const [notifications,setNotifications]=useState([])
   const [notificationsOpen,setNotificationsOpen]=useState(false)
-  const [page,setPage]=useState('calendar')
+  const [page,setPage]=useState('home')
   const showOverview=page==='calendar'
   function selectPage(next){
     if(next==='calendar'){
       if(statusFilter==='Em elaboração') setStatusFilter('')
       if(areaFilter&&!plans.some(p=>p.area===areaFilter&&p.status!=='Em elaboração'&&p.status!=='Substituído'))setAreaFilter('')
     }
-    setPage(next)
+    setPage(next);window.scrollTo(0,0)
   }
   const [openPlan,setOpenPlan]=useState(null)
   const [query,setQuery]=useState('')
@@ -529,7 +529,7 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
     <main className="adminPage adminDashboardV2">{error&&<p className="error" role="alert">{error}</p>}{loadError&&<p className="error" role="alert">{loadError}</p>}{notice&&<p className="authNotice" role="status">{notice}</p>}
       <header className="centralTitle"><div><span>EDUCAÇÃO CONTINUADA &nbsp; / &nbsp; CICLO 2027</span>
         <h1>Central de LNTs</h1></div><button className="refreshButton" type="button" onClick={load}>↻ Atualizar LNTs</button></header>
-      <AdminNav page={page} select={selectPage}/>
+      <div className="centralLayout"><AdminNav page={page} select={selectPage}/><div style={{minWidth:0}}>
       {!loading && !loadError && <Executive plans={plans} sectors={sectors} page={page} selectPage={selectPage}/>}
       {loading&&<p role="status">Carregando LNTs…</p>}
       <div hidden={!['calendar','review'].includes(page)} className="workArea">
@@ -630,7 +630,7 @@ function AdminPortalV2({ onLogout, onChangePassword, onResetUserPassword }) {
       <section className="coverageStrip"><div><b>{submittedAreas.length} de {sectors.length} setores</b><span>{trainings} treinamentos enviados</span></div><div className="coverageTrack" role="progressbar" aria-label="Cobertura de setores" aria-valuemin="0" aria-valuemax="100" aria-valuenow={coverage}><i style={{width:`${coverage}%`}}/></div></section>
       <AdminConversations plans={plans.filter(plan=>plan.status==='Devolvido')} onSend={replyToManager}/>
       </div>
-    </main></div></>
+    </div></div></main></div></>
 }
 
 const routeFor=role=>role==='admin'?'/admin':'/usuario'

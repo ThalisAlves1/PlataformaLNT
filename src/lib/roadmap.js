@@ -1,0 +1,6 @@
+﻿export const roadmap=[
+ ['Janeiro · Definições','Educação Continuada e Qualidade','Validar as 20 fichas com os gestores e conferir o manual OPSS aplicável. Pactuar fontes, exclusões, responsáveis, prazos e critérios de eficácia. Manter metas sem aprovação em aberto.','Matriz validada e relação dos setores previstos.'],
+ ['Fevereiro · Piloto','Educação Continuada e RH','Testar os indicadores 1 a 8 em dois setores. Reconciliar listas de presença, inscrições, horas-pessoa e quadro ativo. Investigar duplicidades e divergências antes de fechar o mês.','Fechamento piloto conferido pelos gestores e correções registradas.'],
+ ['Março · Segurança','Gestores, RH e Segurança do Paciente','Implantar os indicadores 9 a 15. Cruzar competências, validade e integração com o público elegível. Auditar a prática após a capacitação e revisar ações educativas de eventos sem identificar pessoas.','Matriz de validade por setor, auditoria e lista de pendências com prazo.'],
+ ['Abril a dezembro · Melhoria','Qualidade, Educação Continuada e diretoria','Consolidar os indicadores 16 a 20 e ampliar para todos os setores. Até o 5º dia útil coletar bases, até o 10º revisar desvios e abrir PDCA. Reavaliar no mês seguinte e apresentar tendências trimestrais.','PDF mensal, evidências das ações, revisão trimestral e prioridades para a LNT 2028.']
+]
